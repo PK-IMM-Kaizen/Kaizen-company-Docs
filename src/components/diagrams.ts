@@ -1,5 +1,7 @@
 // Diagram Mermaid: dirender di browser (dimuat hanya bila halaman punya diagram), mengikuti tema,
 // dan bisa dibuka di dialog dengan zoom (tombol, roda mouse + Ctrl, keyboard) dan geser (drag).
+import DOMPurify from 'dompurify';
+
 const figures = [...document.querySelectorAll<HTMLElement>('.kz-diagram')];
 
 if (figures.length) {
@@ -39,7 +41,14 @@ if (figures.length) {
 						btn.addEventListener('click', () => openViewer(stage!));
 						fig.prepend(btn);
 					}
-					stage.innerHTML = svg;
+					// Lapisan kedua di atas securityLevel 'strict': SVG disanitasi sebelum masuk DOM.
+					const clean = DOMPurify.sanitize(svg, {
+						USE_PROFILES: { svg: true, svgFilters: true, html: true },
+						ADD_TAGS: ['foreignObject'],
+						RETURN_DOM_FRAGMENT: true,
+					});
+					if (!clean?.firstChild) throw new Error('SVG kosong setelah sanitasi');
+					stage.replaceChildren(clean);
 					fig.classList.remove('kz-diagram--error');
 				} catch (err) {
 					// Sumber diagram tidak valid: tampilkan pesan dan sumbernya, jangan diagram kosong.
@@ -88,7 +97,7 @@ if (figures.length) {
 		const inner = dialog.querySelector<HTMLElement>('.kz-viewer__inner')!;
 		const canvas = dialog.querySelector<HTMLElement>('.kz-viewer__canvas')!;
 		const out = dialog.querySelector('output')!;
-		inner.innerHTML = stage.innerHTML;
+		inner.replaceChildren(...[...stage.childNodes].map((n) => n.cloneNode(true)));
 		let scale = 1, x = 0, y = 0;
 		const apply = () => {
 			inner.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
