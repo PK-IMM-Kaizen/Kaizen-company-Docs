@@ -1,0 +1,103 @@
+---
+title: Beranda
+description: Pusat panduan resmi website PK IMM Kaizen, untuk pengunjung, pengurus, dan developer.
+template: splash
+tableOfContents: false
+editUrl: false
+lastUpdated: false
+pagefind: false
+hero:
+  title: Dokumentasi PK IMM Kaizen
+  tagline: Semua yang perlu diketahui untuk memakai, mengembangkan, dan merawat website resmi PK IMM Kaizen Fakultas Teknik UMSURA. Disusun dari implementasi yang benar-benar berjalan.
+  image:
+    file: ../../assets/logo.png
+    alt: Logo PK IMM Kaizen
+  actions:
+    - text: Mulai sebagai developer
+      link: /getting-started/
+      icon: right-arrow
+    - text: Panduan pengunjung
+      link: /user-guide/
+      variant: secondary
+---
+
+import { Card, CardGrid, LinkCard, Steps } from '@astrojs/starlight/components';
+import HomeSearch from '../../components/HomeSearch.astro';
+import LatestUpdates from '../../components/LatestUpdates.astro';
+
+<HomeSearch />
+
+## Kategori dokumentasi
+
+<CardGrid>
+	<Card title="Panduan pengguna" icon="open-book">
+		Cara membaca berita, membuat twibbon, mengirim aspirasi, dan mendaftar DAD, dengan tangkapan layar asli. [Buka panduan](/user-guide/)
+	</Card>
+	<Card title="Produk dan fitur" icon="puzzle">
+		Peta halaman, hak akses, modul dashboard, design system, dan SEO. [Lihat fitur](/features/)
+	</Card>
+	<Card title="Teknis" icon="seti:db">
+		Arsitektur Next.js dan Supabase, database, RLS, Storage, API, dan keamanan. [Lihat arsitektur](/architecture/)
+	</Card>
+	<Card title="Operasional" icon="setting">
+		Workflow Git, testing, deployment, migrasi, troubleshooting, dan backup. [Lihat deployment](/deployment/)
+	</Card>
+</CardGrid>
+
+## Mulai dalam 4 langkah
+
+<Steps>
+
+1. Pahami tujuan dan ruang lingkup proyek di [Gambaran Proyek](/overview/).
+2. Siapkan Node.js 24 dan environment lokal mengikuti [Memulai](/getting-started/).
+3. Pelajari alur data dan lapisan akses di [Arsitektur](/architecture/).
+4. Ikuti alur branch, test, dan Pull Request di [Pengembangan](/development/).
+
+</Steps>
+
+## Panduan populer
+
+<CardGrid>
+	<LinkCard title="Membuat twibbon" description="Unggah foto, atur posisi, dan unduh video 1080 × 1350." href="/user-guide/#6-membuat-twibbon" />
+	<LinkCard title="Prosedur migrasi database" description="Langkah aman menerapkan migrasi ke Production." href="/deployment/#4-prosedur-migrasi-database" />
+	<LinkCard title="Modul dashboard" description="Apa yang bisa dilakukan Admin dan Super Admin." href="/features/dashboard/" />
+	<LinkCard title="Troubleshooting" description="Masalah umum pengurus dan developer beserta solusinya." href="/maintenance/" />
+</CardGrid>
+
+## Gambaran arsitektur
+
+```mermaid
+flowchart LR
+  V[Pengunjung] -->|HTTPS| N[Next.js 16 di Vercel]
+  A[Pengurus] -->|login| N
+  N -->|anon key + RLS| S[(Supabase Postgres)]
+  N -->|Route Handler, service role| S
+  N --> ST[Supabase Storage]
+  A -->|browser, dibatasi RLS| S
+```
+
+Halaman publik dirender di server dan di-cache (ISR 5 menit). Dashboard membaca dan menulis data langsung ke Supabase dengan aturan RLS, dan memakai 5 Route Handler untuk operasi yang butuh kontrol server. Rincian ada di [Arsitektur](/architecture/).
+
+## Pembaruan terbaru
+
+<LatestUpdates />
+
+## Status proyek
+
+| Area | Status |
+|---|---|
+| Website publik dan dashboard | **Terkonfirmasi** berjalan di Production |
+| Penguatan database (PR #5), CSP ditegakkan (PR #6), pemisahan dokumen keamanan (PR #7), pembersihan file Storage (PR #8) | **Terkonfirmasi** di-merge dan di-deploy |
+| Rate limit bersama lintas instance (PR #4) | **Direncanakan**: menunggu persetujuan migrasi Production |
+| Backup database terjadwal, MFA, staging Preview | **Perlu keputusan** ([Keputusan Proyek](/decisions/)) |
+
+Rincian bukti: [Status Verifikasi](/verification/).
+
+## Navigasi cepat
+
+<CardGrid>
+	<LinkCard title="Database" href="/database/" />
+	<LinkCard title="API" href="/api/" />
+	<LinkCard title="Keamanan" href="/security/" />
+	<LinkCard title="Changelog" href="/changelog/" />
+</CardGrid>

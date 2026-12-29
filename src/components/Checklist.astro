@@ -1,0 +1,21 @@
+---
+// Pemakaian di MDX: <Checklist id="setup-lokal" items={['Langkah 1', 'Langkah 2']} />
+interface Props { id: string; title?: string; items: string[] }
+const { id, title = 'Checklist', items } = Astro.props;
+---
+
+<div class="kz-checklist not-content" data-kz-checklist={id}>
+	<div class="kz-checklist__head">
+		<strong>{title}</strong>
+		<span data-label aria-live="polite">0 dari {items.length} selesai</span>
+	</div>
+	<div class="kz-checklist__track" role="progressbar" aria-label={`Progres ${title}`} aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+		<div data-bar></div>
+	</div>
+	<ul>
+		{items.map((item, i) => (
+			<li><label><input type="checkbox" value={String(i)} /> <span set:html={item} /></label></li>
+		))}
+	</ul>
+	<button type="button" data-reset>Atur ulang</button>
+</div>

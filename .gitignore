@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.astro/
+# Dibuat dari file root oleh scripts/sync-root-docs.mjs
+src/content/docs/changelog.md
+src/content/docs/contributing.md
+# Jangan pernah commit
+.env
+.env.*
+.mcp.json
+.validate-local

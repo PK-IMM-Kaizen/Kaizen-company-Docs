@@ -1,0 +1,32 @@
+---
+// Breadcrumb dari struktur sidebar, lalu judul bawaan Starlight.
+import Default from '@astrojs/starlight/components/PageTitle.astro';
+
+type Entry = { type: 'link' | 'group'; label: string; href?: string; isCurrent?: boolean; entries?: Entry[] };
+const findTrail = (entries: Entry[], trail: Entry[] = []): Entry[] | null => {
+	for (const e of entries) {
+		if (e.type === 'link' && e.isCurrent) return [...trail, e];
+		if (e.type === 'group' && e.entries) {
+			const hit = findTrail(e.entries, [...trail, e]);
+			if (hit) return hit;
+		}
+	}
+	return null;
+};
+const trail = findTrail(Astro.locals.starlightRoute.sidebar as Entry[]) ?? [];
+const home = import.meta.env.BASE_URL;
+---
+
+{trail.length > 0 && (
+	<nav class="kz-breadcrumb" aria-label="Breadcrumb">
+		<ol>
+			<li><a href={home}>Beranda</a></li>
+			{trail.slice(0, -1).map((e) => {
+				const first = e.entries?.find((x) => x.type === 'link');
+				return <li>{first?.href && e.label === first.label ? <a href={first.href}>{e.label}</a> : <span>{e.label}</span>}</li>;
+			})}
+			<li aria-current="page"><span>{trail.at(-1)!.label}</span></li>
+		</ol>
+	</nav>
+)}
+<Default />

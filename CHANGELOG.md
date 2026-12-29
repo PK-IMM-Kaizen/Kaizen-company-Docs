@@ -2,6 +2,22 @@
 
 Semua perubahan penting pada dokumentasi ini dicatat di sini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [3.0.0] — 2026-12-30
+
+### Ditambahkan
+
+- Portal dokumentasi interaktif berbasis Astro Starlight: pencarian global, mode gelap/terang, breadcrumb, daftar isi yang mengikuti scroll, dokumentasi terkait, umpan balik per halaman, dan halaman 404.
+- Komponen interaktif: diagram Mermaid dengan zoom, checklist dengan progres tersimpan, tab, langkah bertahap, galeri tangkapan layar dengan zoom, dan badge label status.
+- CI GitHub Actions: pemindaian secret dan data pribadi, cek tipe, serta build dengan validasi tautan dan anchor.
+- Deployment §8: kebutuhan hosting portal. Portal belum dipublikasikan.
+
+### Diubah
+
+- Isi dipindahkan dari `docs/NN-topik/README.md` ke `src/content/docs/<topik>/`. Tautan antarhalaman memakai path portal.
+- Dokumentasi diselaraskan dengan `main` aplikasi commit `ab7cb8b`: PR #5, #6, #7, dan #8 sudah di-merge. CSP kini ditegakkan, dan penghapusan berita, produk, atau pengurus ikut menghapus gambarnya di Storage.
+- Keputusan §2: `SECURITY.md` organisasi dan *Private vulnerability reporting* ternyata sudah aktif. Draf `SECURITY.md` dihapus.
+- Arti label status dipindah ke CONTRIBUTING.
+
 ## [2.1.0] — 2026-12-30
 
 ### Ditambahkan

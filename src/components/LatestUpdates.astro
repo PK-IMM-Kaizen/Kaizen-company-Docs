@@ -1,0 +1,23 @@
+---
+// Tiga entri teratas CHANGELOG.md (sumber tunggal di root repository).
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const text = readFileSync(join(process.cwd(), 'CHANGELOG.md'), 'utf8');
+const entries = [...text.matchAll(/^## \[([^\]]+)\] — (\S+)\n([\s\S]*?)(?=^## |$(?![\s\S]))/gm)].slice(0, 3).map((m) => ({
+	version: m[1],
+	date: m[2],
+	items: [...m[3].matchAll(/^- (.+)$/gm)].map((x) => x[1].replace(/\*\*|`/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')).slice(0, 3),
+}));
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+
+<ol class="kz-updates not-content">
+	{entries.map((e) => (
+		<li>
+			<div class="kz-updates__meta"><span class="kz-updates__version">v{e.version}</span><time datetime={/^\d{4}-\d{2}-\d{2}$/.test(e.date) ? e.date : undefined}>{e.date}</time></div>
+			<ul>{e.items.map((i) => <li>{i}</li>)}</ul>
+		</li>
+	))}
+</ol>
+<p><a href={`${base}changelog/`}>Lihat seluruh changelog →</a></p>
