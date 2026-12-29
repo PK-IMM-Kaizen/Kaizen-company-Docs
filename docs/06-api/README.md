@@ -116,6 +116,17 @@ Aturan isian: [Fitur publik §6](../04-features/public.md#6-pendaftaran-dad-daft
 
 Wajib sesi **admin** atau **superadmin** dan same-origin. Tanpa body. Memperbarui cache `/`, `/berita`, `/berita/[id]`, dan `/sitemap.xml`. Response: `{ "revalidated": true }`.
 
-## 7. Akses data langsung ke Supabase
+## 7. Perubahan yang menunggu merge
+
+**Direncanakan**, belum aktif di `main`. PR #4 mengubah perilaku dua endpoint setelah di-merge dan migrasinya diterapkan:
+
+| Endpoint | Perubahan |
+|---|---|
+| `/api/auth/login` | Batas percobaan dihitung bersama di database untuk semua instance server. Gangguan layanan login dijawab **503** dan tidak dihitung sebagai percobaan gagal. |
+| `/api/dad/register` | Batas permintaan dihitung bersama di database. Melebihi batas dijawab **429**. |
+
+PR lain (#3, #5–#8) tidak mengubah endpoint. Rincian: [15 Status Verifikasi §3](../15-verification-status/README.md#3-status-pull-request-aplikasi-38).
+
+## 8. Akses data langsung ke Supabase
 
 Selain endpoint di atas, halaman memakai client Supabase di browser untuk membaca dan menulis tabel sesuai RLS ([05 Database §5](../05-database/README.md#5-rls-dan-kebijakan-akses)). Jangan menambah endpoint server bila operasi sudah aman dilakukan lewat RLS. Tambahkan endpoint hanya bila operasi butuh service role atau kontrol khusus.

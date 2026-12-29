@@ -27,7 +27,7 @@ Diamati dari kode `main`:
 | Komentar | Menjelaskan alasan (why), bukan mengulang kode. |
 | Lint | `eslint.config.mjs` memakai `eslint-config-next` (core-web-vitals + TypeScript). |
 
-**Belum terverifikasi:** ESLint pada seluruh repository masih melaporkan error lama di kode aplikasi `main`. Jalankan lint minimal untuk file yang Anda ubah dan jangan menambah error baru. **Perlu keputusan:** membersihkan error lama dan menjadikan lint wajib di CI.
+**Belum terverifikasi:** ESLint pada seluruh repository masih melaporkan error lama di kode aplikasi `main`. Jalankan lint minimal untuk file yang Anda ubah dan jangan menambah error baru. **Perlu keputusan:** membersihkan error lama dan menjadikan lint wajib di CI ([14 Keputusan §6–§7](../14-project-decisions/README.md#7-penanganan-error-eslint-lama)).
 
 ## 3. Struktur perubahan yang disarankan
 
@@ -70,7 +70,7 @@ Aturan Git (**Terkonfirmasi** dari aturan proyek di repository aplikasi):
 | GitHub CodeQL | analisis JavaScript/TypeScript setiap Pull Request (default setup) | **Terkonfirmasi** |
 | Vercel Preview | build dan Preview untuk setiap branch/PR | **Terkonfirmasi** |
 | GitHub Actions khusus | tidak ada file workflow di repository | **Terkonfirmasi** |
-| Unit test / lint / tsc otomatis di CI | belum ada | **Perlu keputusan** |
+| Unit test / lint / tsc otomatis di CI | belum ada | **Perlu keputusan** ([14 §6](../14-project-decisions/README.md#6-lint-dan-automated-test-di-ci)) |
 
 Catatan: build Preview Vercel saat ini gagal dengan `supabaseUrl is required` karena environment Preview belum diisi ([09 Deployment §2](../09-deployment/README.md#2-environment)). Ini bukan disebabkan oleh perubahan di Pull Request.
 
@@ -87,4 +87,4 @@ Per 29 Desember 2026 di repository aplikasi. Isi PR ini **Direncanakan** dan bel
 | #7 | pemisahan dokumentasi publik dan internal |
 | #8 | penghapusan file Storage bersama barisnya di dashboard |
 
-Perbarui [05 Database](../05-database/README.md) dan [06 API](../06-api/README.md) setelah PR ini di-merge.
+Status per PR, dampak, dan dokumen yang harus diperbarui: [15 Status Verifikasi §3](../15-verification-status/README.md#3-status-pull-request-aplikasi-38).

@@ -58,7 +58,7 @@ Ubah deskripsi dan foto bidang yang sudah ada.
 
 Nama, angkatan, peran, prestasi, cerita singkat, foto.
 
-**Belum terverifikasi:** unggah foto alumni. Kode memakai bucket `alumni_photos`, tetapi bucket ini tidak ditemukan di Production pada 29 Des 2026. **Perlu keputusan:** membuat bucket itu (lewat migrasi) atau memindahkan unggahan ke bucket yang sudah ada.
+**Terkonfirmasi tidak berfungsi:** unggah foto alumni. Kode memakai bucket `alumni_photos`, tetapi bucket ini tidak ada di Production (dicek 30 Des 2026). Menyimpan alumni tanpa foto tetap bisa. **Perlu keputusan:** membuat bucket itu lewat migrasi atau memindahkan unggahan ke bucket lain ([14 Keputusan §9](../14-project-decisions/README.md#9-keputusan-tambahan-dari-hasil-verifikasi)).
 
 ### 3.7 Produk Ekowir
 

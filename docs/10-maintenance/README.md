@@ -1,6 +1,6 @@
 # 10 — Pemeliharaan
 
-← [09 Deployment](../09-deployment/README.md) · Kembali ke [navigasi](../../README.md)
+← [09 Deployment](../09-deployment/README.md) · Berikutnya: [11 Panduan Pengunjung](../11-user-guide/README.md)
 
 ## 1. Troubleshooting
 
@@ -15,7 +15,7 @@
 | Bukti pembayaran DAD tidak tampil | Signed URL kedaluwarsa (1 jam) | Muat ulang halaman Pendaftar DAD |
 | Pengunjung melihat layar maintenance | Maintenance global atau per halaman aktif | Periksa Pengaturan Web |
 | Unggah gambar konten ditolak | File bukan gambar yang diizinkan, SVG, atau lebih dari 10 MB | Ubah ke JPG/PNG/WEBP, kecilkan ukuran |
-| Unggah foto alumni gagal | **Belum terverifikasi**: bucket alumni tidak ditemukan di Production | Laporkan ke developer ([05 Database §6](../05-database/README.md#6-storage)) |
+| Unggah foto alumni gagal | **Terkonfirmasi**: bucket alumni tidak ada di Production. Simpan alumni tanpa foto dulu. | Laporkan ke developer ([05 Database §6](../05-database/README.md#6-storage)) |
 
 ### 1.2 Untuk developer
 
@@ -42,11 +42,11 @@
 
 - Data pendaftar DAD (identitas, kontak, alamat, foto, bukti bayar) hanya untuk panitia.
 - File ekspor CSV/ZIP tidak boleh disebar; hapus setelah tidak diperlukan.
-- **Perlu keputusan:** kebijakan berapa lama data pendaftar dan bukti pembayaran disimpan setelah kegiatan, serta prosedur penghapusannya, belum ditetapkan.
+- **Perlu keputusan:** kebijakan berapa lama data pendaftar dan bukti pembayaran disimpan setelah kegiatan, serta prosedur penghapusannya, belum ditetapkan ([14 Keputusan §8](../14-project-decisions/README.md#8-masa-simpan-data-pendaftar-dad)).
 
 ## 4. Backup dan recovery (umum)
 
-- **Belum terverifikasi:** jadwal dan masa simpan backup otomatis di paket Supabase yang dipakai. Periksa di dashboard Supabase.
+- **Terkonfirmasi** (30 Des 2026): project memakai paket Supabase **Free**, yang **tidak** menyertakan backup terjadwal. Data yang terhapus tidak bisa dipulihkan dari backup Supabase. **Perlu keputusan:** [14 Keputusan §9](../14-project-decisions/README.md#9-keputusan-tambahan-dari-hasil-verifikasi).
 - Sebelum perubahan database besar, catat kondisi awal secara read-only dan siapkan SQL rollback.
 - File Storage tidak ikut dipulihkan oleh rollback SQL. Penghapusan file bersifat permanen.
 - Backup yang berisi data pribadi harus disimpan di tempat privat, tidak pernah di repository Git (termasuk repository ini).

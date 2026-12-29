@@ -13,7 +13,9 @@ Panduan ini membawa developer baru dari nol sampai aplikasi berjalan di komputer
 | Akses project Supabase | URL project, anon key, dan (untuk fitur server) service role key. Minta ke maintainer lewat jalur privat. | **Terkonfirmasi** |
 | Docker | Opsional. Hanya untuk uji database lokal di `supabase/tests/` | **Terkonfirmasi** |
 
-**Perlu keputusan:** versi Node.js minimum resmi dan versi Node.js yang dipakai project Vercel belum ditetapkan di repository. Disarankan menambahkan `engines` di `package.json`.
+Project Vercel memakai Node.js **24.x** (**Terkonfirmasi**, 30 Des 2026). Gunakan Node.js 24 secara lokal agar sama dengan Production.
+
+**Perlu keputusan:** versi minimum resmi belum dideklarasikan di repository (`engines`/`.nvmrc`). Lihat [14 Keputusan §4](../14-project-decisions/README.md#4-versi-minimum-nodejs).
 
 ## 2. Instalasi
 

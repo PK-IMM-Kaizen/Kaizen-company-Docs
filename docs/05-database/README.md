@@ -31,7 +31,7 @@ Sumber: migrasi di `supabase/migrations/` (repository aplikasi, `main` `3b9a6b2`
 Catatan kolom:
 
 - `dad_registrations.bukti_pembayaran_path` punya indeks unik (mencegah satu file dipakai dua baris).
-- **Belum terverifikasi:** fungsi kolom `profiles.superadmin` (tidak dipakai kode) dan `dad_registrations.status_pembayaran` (tidak dipakai kode; status yang dipakai adalah kolom `status`). **Perlu keputusan:** pertahankan atau hapus lewat migrasi.
+- **Terkonfirmasi tidak dipakai:** `profiles.superadmin` (`text not null default 'admin'`) dan `dad_registrations.status_pembayaran` (`text not null default 'menunggu'`). Keduanya tidak dirujuk kode, policy RLS, maupun fungsi database. Hak akses memakai `profiles.role`; status pendaftaran memakai `dad_registrations.status`. Fungsi bisnis asli kedua kolom tidak diketahui. **Perlu keputusan:** pertahankan atau hapus lewat migrasi ([14 Keputusan §9](../14-project-decisions/README.md#9-keputusan-tambahan-dari-hasil-verifikasi)).
 - Daftar kolom lengkap dapat dilihat di Supabase Table Editor atau lewat migrasi; tipe data TypeScript belum dibuat (`src/types/database.ts` masih generik).
 
 ## 3. Relasi
@@ -91,7 +91,7 @@ Untuk fungsi baru di schema `public`, `private`, dan `storage` milik `postgres`,
 | `organization-assets` | ya | logo organisasi | 10 MB, gambar |
 | `dad_photos` | **tidak** | foto pendaftar DAD | 10 MB, gambar termasuk HEIC/HEIF |
 | `dad_payments` | **tidak** | bukti pembayaran DAD | 5 MB, gambar atau PDF |
-| `alumni_photos` | – | dipakai kode dashboard alumni | **Belum terverifikasi:** bucket tidak ditemukan di Production |
+| `alumni_photos` | – | dipakai kode dashboard alumni | **Terkonfirmasi tidak ada** di Production; unggah foto alumni gagal |
 
 - Bucket publik bisa dibaca siapa pun lewat URL publik. Unggah, ubah, dan hapus hanya untuk admin.
 - Bucket DAD privat: file hanya diunggah lewat signed upload URL dari server, dan dibaca admin lewat signed URL berumur pendek.
@@ -116,4 +116,10 @@ Migrasi **tidak** dijalankan otomatis dan tidak dicatat di tabel migrasi Supabas
 
 "Diterapkan" dibuktikan dari objek yang ada di database, karena riwayat migrasi tidak tercatat otomatis. Untuk 4 migrasi, folder `supabase/rollback/` berisi SQL rollback.
 
-Migrasi lain yang masih berupa Pull Request: **Direncanakan** ([08 Pengembangan §6](../08-development/README.md#6-pull-request-yang-masih-terbuka)).
+Menunggu merge (**Direncanakan**, belum aktif):
+
+| Migrasi | PR | Isi | Di Production |
+|---|---|---|---|
+| `20261229000000_shared_rate_limit` | #4 | tabel penghitung di schema `private` dan fungsi `rate_limit_*` untuk pembatasan percobaan lintas instance | **belum diterapkan** |
+
+Rincian semua PR: [15 Status Verifikasi §3](../15-verification-status/README.md#3-status-pull-request-aplikasi-38).

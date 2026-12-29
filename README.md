@@ -28,11 +28,18 @@ Teknologi utama: Next.js 16 (App Router) + React 19 + TypeScript + Tailwind CSS 
 | 08 | [Pengembangan](docs/08-development/README.md) | developer | workflow, konvensi, testing, Git, CI |
 | 09 | [Deployment](docs/09-deployment/README.md) | maintainer | persiapan, environment Production, verifikasi |
 | 10 | [Pemeliharaan](docs/10-maintenance/README.md) | maintainer, superadmin | troubleshooting, pemeliharaan, backup |
+| 11 | [Panduan Pengunjung](docs/11-user-guide/README.md) | pengunjung, pengurus | langkah demi langkah dengan tangkapan layar |
+| 12 | [UI/UX dan Design System](docs/12-ui-ux-design-system/README.md) | developer, desainer | token, komponen, pola, inkonsistensi, rekomendasi |
+| 13 | [SEO](docs/13-seo/README.md) | developer, maintainer | metadata, sitemap, robots, JSON-LD, Search Console |
+| 14 | [Keputusan Proyek](docs/14-project-decisions/README.md) | pemilik proyek | analisis dan rekomendasi untuk keputusan yang menunggu |
+| 15 | [Status Verifikasi](docs/15-verification-status/README.md) | semua | apa yang sudah dan belum diverifikasi, status PR aplikasi |
 
 Mulai dari mana:
 
 - **Developer baru**: [01](docs/01-project-overview/README.md) → [02](docs/02-getting-started/README.md) → [03](docs/03-architecture/README.md) → [08](docs/08-development/README.md).
 - **Pengurus (Admin/Super Admin)**: [Fitur dashboard](docs/04-features/dashboard.md).
+- **Pengunjung**: [Panduan Pengunjung](docs/11-user-guide/README.md).
+- **Pemilik proyek**: [Keputusan Proyek](docs/14-project-decisions/README.md) dan [Status Verifikasi](docs/15-verification-status/README.md).
 - **Mengubah database**: [05](docs/05-database/README.md) lalu [07](docs/07-security/README.md).
 
 ## Label status
@@ -52,4 +59,4 @@ Repository ini **publik**. Karena itu repository ini tidak memuat kredensial, is
 
 ## Lisensi dan kontak
 
-**Perlu keputusan:** lisensi dokumentasi belum ditetapkan. Pertanyaan tentang dokumentasi diajukan lewat Issue di repository ini.
+**Perlu keputusan:** lisensi dokumentasi belum ditetapkan ([analisis](docs/14-project-decisions/README.md#1-lisensi-dokumentasi)). Pertanyaan tentang dokumentasi diajukan lewat Issue di repository ini.

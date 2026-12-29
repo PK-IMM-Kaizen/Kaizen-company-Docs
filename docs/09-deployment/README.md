@@ -25,9 +25,13 @@ Karena merge ke `main` langsung masuk Production, **merge adalah tindakan Produc
 
 Penjelasan tiap variabel: [02 Memulai §3](../02-getting-started/README.md#3-konfigurasi-environment).
 
-**Perlu keputusan:** environment Preview belum diisi, sehingga build Preview gagal. Pilihannya: project Supabase staging terpisah untuk Preview (disarankan), atau hanya variabel publik dengan fitur server dinonaktifkan. Jangan memberi secret Production ke Preview.
+**Perlu keputusan:** environment Preview belum diisi, sehingga build Preview gagal. Pilihannya: project Supabase staging terpisah untuk Preview (disarankan), atau hanya variabel publik dengan fitur server dinonaktifkan. Jangan memberi secret Production ke Preview. Analisis: [14 Keputusan §3](../14-project-decisions/README.md#3-project-staging-untuk-vercel-preview).
 
-**Belum terverifikasi:** versi Node.js yang dipakai project Vercel dan status Deployment Protection untuk Preview.
+**Terkonfirmasi** (30 Des 2026, pengaturan Vercel dibaca saja):
+
+- Node.js `24.x`.
+- Branch Production `main`, Fluid Compute aktif.
+- Deployment Protection *Standard Protection*: Preview dan URL `*.vercel.app` butuh login Vercel; domain custom publik.
 
 ## 3. Persiapan sebelum deploy
 

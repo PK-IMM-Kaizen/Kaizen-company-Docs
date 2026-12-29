@@ -21,7 +21,7 @@ Semua prinsip di atas **Terkonfirmasi** diterapkan di kode `main`.
 - Percobaan login dibatasi: setelah 3 kali gagal, login dikunci 5 menit. Ada juga pembatasan frekuensi permintaan.
 - Sesi disimpan di cookie oleh `@supabase/ssr`. Proxy memvalidasi sesi ke Supabase Auth (`getUser`) setiap membuka `/dashboard`.
 - Akun yang dinonaktifkan di-ban di Supabase Auth. Sesi yang masih berjalan ikut ditolak, termasuk di RLS.
-- **Perlu keputusan:** autentikasi dua faktor (MFA) untuk akun dashboard belum diterapkan.
+- **Perlu keputusan:** autentikasi dua faktor (MFA) untuk akun dashboard belum diterapkan ([14 Keputusan §5](../14-project-decisions/README.md#5-mfa-untuk-akun-dashboard)).
 
 ## 3. Authorization
 
@@ -33,7 +33,7 @@ Semua prinsip di atas **Terkonfirmasi** diterapkan di kode `main`.
 
 Role dashboard hanya bisa diubah Super Admin lewat server. Akun baru dari pendaftaran publik Supabase tidak bisa memperoleh role dashboard sendiri: trigger database menolaknya.
 
-**Belum terverifikasi:** apakah pendaftaran akun publik di pengaturan Supabase Auth sudah dimatikan (pengaturan ini tidak terbaca dari database). Disarankan dimatikan; akun pengurus tetap dibuat lewat menu Pengguna & Akses.
+**Terkonfirmasi** (30 Des 2026): pendaftaran akun publik di Supabase Auth **dimatikan**, dan hanya provider email yang aktif. Akun pengurus dibuat lewat menu Pengguna & Akses. Pertahankan pengaturan ini.
 
 ## 4. Database dan Storage
 
@@ -67,4 +67,4 @@ Setiap perubahan schema harus berupa file migrasi di `supabase/migrations/` dan 
 
 ## 7. Melaporkan masalah keamanan
 
-Jangan membuka Issue publik untuk masalah keamanan. Laporkan secara privat kepada pengurus pemilik repository (misalnya lewat fitur *Report a vulnerability* GitHub bila diaktifkan). **Perlu keputusan:** kanal resmi pelaporan keamanan dan file `SECURITY.md` belum ditetapkan.
+Jangan membuka Issue publik untuk masalah keamanan. Laporkan secara privat kepada pengurus pemilik repository (misalnya lewat fitur *Report a vulnerability* GitHub bila diaktifkan). **Perlu keputusan:** kanal resmi pelaporan keamanan dan file `SECURITY.md` belum ditetapkan ([14 Keputusan §2](../14-project-decisions/README.md#2-securitymd-dan-kanal-pelaporan-keamanan)).

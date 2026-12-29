@@ -2,6 +2,28 @@
 
 Semua perubahan penting pada dokumentasi ini dicatat di sini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [2.1.0] — 2026-12-30
+
+### Ditambahkan
+
+- `docs/11-user-guide`: panduan pengunjung langkah demi langkah dengan 9 tangkapan layar Production. Nama orang disamarkan.
+- `docs/12-ui-ux-design-system`: design system dari audit tampilan aktual, berisi token, komponen, pola, 15 inkonsistensi, dan rekomendasi.
+- `docs/13-seo`: implementasi SEO dan panduan Google Search Console.
+- `docs/14-project-decisions`: analisis dan rekomendasi untuk keputusan yang menunggu, ditambah draf `SECURITY.md` dan workflow CI (belum diterapkan).
+- `docs/15-verification-status`: hasil verifikasi beserta bukti, akses yang tidak tersedia, dan status PR aplikasi #3–#8.
+
+### Diubah
+
+- Status "Belum terverifikasi" diperbarui berdasarkan pemeriksaan baca-saja 30 Des 2026:
+  - signup publik dimatikan;
+  - Node.js 24.x di Vercel;
+  - Deployment Protection Standard;
+  - paket Supabase Free tanpa backup terjadwal;
+  - bucket `alumni_photos` tidak ada;
+  - dua kolom database tidak dipakai;
+  - format twibbon.
+- 05 Database dan 06 API: perubahan dari PR yang belum di-merge ditandai sebagai menunggu.
+
 ## [2.0.0] — 2026-12-29
 
 Dokumentasi disusun ulang dari nol dan dicocokkan dengan implementasi aktual.

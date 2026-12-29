@@ -53,7 +53,7 @@ Rincian hak akses per modul: [04 Fitur §3](../04-features/README.md#3-matriks-h
 | Katalog Kaizen Company | **Terkonfirmasi** | Pemesanan lewat tautan `wa.me`, mendukung pre-order dan DP |
 | Dashboard berbasis role | **Terkonfirmasi** | Dicek di proxy, Route Handler, dan RLS |
 | Log aktivitas dashboard | **Terkonfirmasi** | Identitas pelaku diisi database dari sesi login (trigger) |
-| Unggah foto alumni | **Belum terverifikasi** | Kode memakai bucket `alumni_photos`, tetapi bucket itu tidak ditemukan di Production ([05 Database §6](../05-database/README.md#6-storage)) |
+| Unggah foto alumni | **Terkonfirmasi** tidak berfungsi | Kode memakai bucket `alumni_photos`, tetapi bucket itu tidak ada di Production ([15 Status Verifikasi](../15-verification-status/README.md#1-hasil-verifikasi)) |
 | Perubahan keamanan di Pull Request terbuka | **Direncanakan** | Belum ada di `main`; lihat [08 Pengembangan §6](../08-development/README.md#6-pull-request-yang-masih-terbuka) |
 
 ## 5. Istilah

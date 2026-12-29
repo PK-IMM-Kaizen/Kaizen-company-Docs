@@ -65,7 +65,9 @@ Privasi: data pendaftar, foto, dan bukti bayar disimpan di tabel dan bucket **pr
 
 Generator twibbon video kegiatan. Foto pengguna digabung dengan bingkai video di browser (canvas dan elemen video). File tidak diunggah ke server. Halaman juga menyediakan caption untuk disalin.
 
-**Belum terverifikasi:** format file hasil unduhan di setiap browser (bergantung dukungan perekaman video browser).
+Hasil unduhan (**Terkonfirmasi** dari kode): video 1080 × 1350 (4:5), direkam 30 fps dari canvas, MP4 bila browser mendukung dan WebM bila tidak, nama `Twibbon-DAD-IMM-<waktu>.<ext>`. Panduan pengguna: [11 §6](../11-user-guide/README.md#6-membuat-twibbon).
+
+**Belum terverifikasi:** format yang dihasilkan tiap browser tertentu.
 
 ## 8. Kaizen Company (`/kaizen-company`)
 

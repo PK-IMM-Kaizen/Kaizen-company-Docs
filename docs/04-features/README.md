@@ -50,6 +50,6 @@ Menu khusus Super Admin: Profil Organisasi, Pengguna & Akses, Pengaturan Web. Ad
 | Status | Fitur |
 |---|---|
 | **Terkonfirmasi** | Semua halaman di §2, modul dashboard di [Fitur dashboard](dashboard.md), ekspor CSV/ZIP pendaftar DAD, ID card, QR code pendaftaran, log aktivitas |
-| **Belum terverifikasi** | Unggah foto alumni (bucket yang dipakai kode tidak ditemukan di Production) |
+| **Terkonfirmasi** tidak berfungsi | Unggah foto alumni (bucket yang dipakai kode tidak ada di Production) |
 | **Direncanakan** | Perubahan yang masih berupa Pull Request terbuka ([08 Pengembangan §6](../08-development/README.md#6-pull-request-yang-masih-terbuka)) |
-| **Perlu keputusan** | Kebijakan masa simpan data pendaftar DAD dan bukti pembayaran ([10 Pemeliharaan §3](../10-maintenance/README.md#3-data-pribadi-dan-masa-simpan)) |
+| **Perlu keputusan** | Kebijakan masa simpan data pendaftar DAD dan bukti pembayaran ([14 Keputusan §8](../14-project-decisions/README.md#8-masa-simpan-data-pendaftar-dad)) |
