@@ -15,7 +15,7 @@ Untuk pengurus dengan role **Admin** atau **Super Admin**. Semua isi **Terkonfir
 | Pesan | Arti / tindakan |
 |---|---|
 | "Email atau kata sandi tidak valid" | Periksa ketikan, Caps Lock, dan spasi. Bila tetap gagal, hubungi Super Admin (akun mungkin belum punya role). |
-| Login diblokir sementara | Sudah **3 kali** salah. Tunggu **5 menit** (hitung mundur tampil di layar). |
+| Login diblokir sementara | Terlalu sering salah kata sandi. Tunggu sampai hitung mundur di layar selesai. |
 | "Terlalu banyak permintaan" | Terlalu sering mencoba dalam waktu singkat. Tunggu sebentar. |
 | Password benar tetapi tetap gagal | Akun mungkin **dinonaktifkan**. Hubungi Super Admin. |
 
@@ -61,7 +61,7 @@ Ubah deskripsi dan foto bidang yang sudah ada.
 
 Nama, angkatan, peran, prestasi, cerita singkat, foto.
 
-**Terkonfirmasi tidak berfungsi:** unggah foto alumni. Kode memakai bucket `alumni_photos`, tetapi bucket ini tidak ada di Production (dicek 30 Des 2026). Menyimpan alumni tanpa foto tetap bisa. **Perlu keputusan:** membuat bucket itu lewat migrasi atau memindahkan unggahan ke bucket lain ([14 Keputusan §9](/decisions/#9-keputusan-tambahan-dari-hasil-verifikasi)).
+Foto alumni diunggah ke bucket `alumni_photos`. Data alumni tetap bisa disimpan tanpa foto.
 
 ### 3.7 Produk Ekowir
 

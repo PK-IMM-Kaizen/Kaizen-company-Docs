@@ -187,7 +187,7 @@ Catatan: domain project Supabase ditulis langsung di `next.config.ts` (izin gamb
 
 ## 8. Deployment
 
-**Terkonfirmasi** (30 Des 2026) dari pengaturan project Vercel (read-only) dan riwayat deployment.
+**Terkonfirmasi** dari konfigurasi repository dan alur Git proyek.
 
 ```mermaid title="Diagram deployment"
 flowchart LR
@@ -195,13 +195,13 @@ flowchart LR
     PR[Branch dan Pull Request]
     MAIN[main]
   end
-  subgraph VC[Vercel, paket Hobby, Node.js 24]
+  subgraph VC[Vercel, Node.js 24]
     PREV[Deployment Preview]
     PROD[Deployment Production]
   end
-  subgraph SB[Supabase, paket Free]
+  subgraph SB[Supabase]
     DB[(Postgres + RLS)]
-    ST[(Storage: 6 bucket)]
+    ST[(Storage)]
     AU[Auth]
   end
   DEV[Developer] -->|push| PR
@@ -216,7 +216,7 @@ flowchart LR
 ```
 
 - Setiap push ke `main` memicu deployment Production. Domain kanonis `www.imm-kaizen.org`; `imm-kaizen.org` dialihkan (308) ke sana.
-- Deployment Preview untuk Pull Request **gagal by design**: environment Preview tidak punya URL Supabase, sehingga build berhenti. Ini mencegah Preview terhubung ke database Production ([Keputusan §3](/decisions/#3-project-staging-untuk-vercel-preview)).
+- Deployment Preview tidak boleh memakai secret Production.
 - Migrasi database **tidak** dijalankan otomatis oleh deployment. Migrasi diterapkan manual di SQL Editor, setelah disetujui ([Deployment §4](/deployment/#4-prosedur-migrasi-database)).
 
 ## 9. Status data

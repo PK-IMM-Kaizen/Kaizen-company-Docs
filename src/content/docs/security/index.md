@@ -20,10 +20,9 @@ Semua prinsip di atas **Terkonfirmasi** diterapkan di kode `main`.
 ## 2. Authentication
 
 - Login memakai email dan kata sandi Supabase Auth lewat `/api/auth/login` ([06 API §2](/api/#2-apiauthlogin)).
-- Percobaan login dibatasi: setelah 3 kali gagal, login dikunci 5 menit. Ada juga pembatasan frekuensi permintaan.
+- Percobaan login dibatasi: setelah beberapa kali gagal, login dikunci sementara. Ada juga pembatasan frekuensi permintaan.
 - Sesi disimpan di cookie oleh `@supabase/ssr`. Proxy memvalidasi sesi ke Supabase Auth (`getUser`) setiap membuka `/dashboard`.
 - Akun yang dinonaktifkan di-ban di Supabase Auth. Sesi yang masih berjalan ikut ditolak, termasuk di RLS.
-- **Perlu keputusan:** autentikasi dua faktor (MFA) untuk akun dashboard belum diterapkan ([14 Keputusan §5](/decisions/#5-mfa-untuk-akun-dashboard)).
 
 ## 3. Authorization
 
@@ -35,7 +34,7 @@ Semua prinsip di atas **Terkonfirmasi** diterapkan di kode `main`.
 
 Role dashboard hanya bisa diubah Super Admin lewat server. Akun baru dari pendaftaran publik Supabase tidak bisa memperoleh role dashboard sendiri: trigger database menolaknya.
 
-**Terkonfirmasi** (30 Des 2026): pendaftaran akun publik di Supabase Auth **dimatikan**, dan hanya provider email yang aktif. Akun pengurus dibuat lewat menu Pengguna & Akses. Pertahankan pengaturan ini.
+Pendaftaran akun publik di Supabase Auth harus **dimatikan**. Akun pengurus dibuat lewat menu Pengguna & Akses.
 
 ## 4. Database dan Storage
 
@@ -77,4 +76,4 @@ Jangan membuka Issue publik untuk masalah keamanan. Gunakan *Private vulnerabili
 2. Pilih tab **Security**, lalu **Report a vulnerability**.
 3. Jelaskan dampak, langkah reproduksi, dan bagian yang terdampak. Jangan menyertakan secret atau data pribadi asli.
 
-**Terkonfirmasi** (30 Des 2026): fitur ini aktif di repository aplikasi dan dokumentasi, dan kebijakan keamanan berlaku untuk seluruh organisasi lewat `SECURITY.md` di repository `.github` organisasi. **Perlu keputusan:** penanggung jawab yang menerima laporan dan target waktu respons ([14 Keputusan §2](/decisions/#2-securitymd-dan-kanal-pelaporan-keamanan)).
+Fitur ini aktif di repository aplikasi dan dokumentasi, dan kebijakan keamanan berlaku untuk seluruh organisasi lewat `SECURITY.md` di repository `.github` organisasi. **Perlu keputusan:** penanggung jawab yang menerima laporan dan target waktu respons ([14 Keputusan §2](/decisions/#2-kanal-pelaporan-keamanan)).

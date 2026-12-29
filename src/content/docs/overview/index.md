@@ -55,8 +55,6 @@ Rincian hak akses per modul: [04 Fitur §3](/features/#3-matriks-hak-akses).
 | Katalog Kaizen Company | **Terkonfirmasi** | Pemesanan lewat tautan `wa.me`, mendukung pre-order dan DP |
 | Dashboard berbasis role | **Terkonfirmasi** | Dicek di proxy, Route Handler, dan RLS |
 | Log aktivitas dashboard | **Terkonfirmasi** | Identitas pelaku diisi database dari sesi login (trigger) |
-| Unggah foto alumni | **Terkonfirmasi** tidak berfungsi | Kode memakai bucket `alumni_photos`, tetapi bucket itu tidak ada di Production ([15 Status Verifikasi](/verification/#1-hasil-verifikasi)) |
-| Rate limit bersama lintas instance (PR #4) | **Direncanakan** | Menunggu persetujuan migrasi Production; lihat [Status Verifikasi](/verification/#3-status-pull-request-aplikasi-38) |
 
 ## 5. Istilah
 

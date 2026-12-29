@@ -4,7 +4,7 @@ description: "Tabel, relasi, fungsi, RLS, Storage, dan status migrasi database."
 related: [security, deployment, api]
 ---
 
-Sumber: migrasi di `supabase/migrations/` (repository aplikasi, `main` `ab7cb8b`) dan pemeriksaan **read-only** database Production pada 29 Desember 2026. Semua isi **Terkonfirmasi** kecuali diberi label lain.
+Sumber: migrasi di `supabase/migrations/` dan kode repository aplikasi (`main` `ab7cb8b`). Semua isi **Terkonfirmasi** kecuali diberi label lain.
 
 ## 1. Gambaran umum
 
@@ -33,7 +33,7 @@ Sumber: migrasi di `supabase/migrations/` (repository aplikasi, `main` `ab7cb8b`
 Catatan kolom:
 
 - `dad_registrations.bukti_pembayaran_path` punya indeks unik (mencegah satu file dipakai dua baris).
-- **Terkonfirmasi tidak dipakai:** `profiles.superadmin` (`text not null default 'admin'`) dan `dad_registrations.status_pembayaran` (`text not null default 'menunggu'`). Keduanya tidak dirujuk kode, policy RLS, maupun fungsi database. Hak akses memakai `profiles.role`; status pendaftaran memakai `dad_registrations.status`. Fungsi bisnis asli kedua kolom tidak diketahui. **Perlu keputusan:** pertahankan atau hapus lewat migrasi ([14 Keputusan §9](/decisions/#9-keputusan-tambahan-dari-hasil-verifikasi)).
+- **Terkonfirmasi tidak dipakai:** `profiles.superadmin` (`text not null default 'admin'`) dan `dad_registrations.status_pembayaran` (`text not null default 'menunggu'`). Keduanya tidak dirujuk kode, policy RLS, maupun fungsi database. Hak akses memakai `profiles.role`; status pendaftaran memakai `dad_registrations.status`. Fungsi bisnis asli kedua kolom tidak diketahui. **Perlu keputusan:** pertahankan atau hapus lewat migrasi ([14 Keputusan §7](/decisions/#7-keputusan-teknis-lain)).
 - Daftar kolom lengkap dapat dilihat di Supabase Table Editor atau lewat migrasi; tipe data TypeScript belum dibuat (`src/types/database.ts` masih generik).
 
 ## 3. Relasi
@@ -95,7 +95,7 @@ Untuk fungsi baru di schema `public`, `private`, dan `storage` milik `postgres`,
 | `organization-assets` | ya | logo organisasi | 10 MB, gambar |
 | `dad_photos` | **tidak** | foto pendaftar DAD | 10 MB, gambar termasuk HEIC/HEIF |
 | `dad_payments` | **tidak** | bukti pembayaran DAD | 5 MB, gambar atau PDF |
-| `alumni_photos` | – | dipakai kode dashboard alumni | **Terkonfirmasi tidak ada** di Production; unggah foto alumni gagal |
+| `alumni_photos` | – | foto alumni (dipakai kode dashboard alumni) | – |
 
 - Bucket publik bisa dibaca siapa pun lewat URL publik. Unggah, ubah, dan hapus hanya untuk admin.
 - Bucket DAD privat: file hanya diunggah lewat signed upload URL dari server, dan dibaca admin lewat signed URL berumur pendek.
@@ -103,27 +103,19 @@ Untuk fungsi baru di schema `public`, `private`, dan `storage` milik `postgres`,
 
 ## 7. Migrasi
 
-Migrasi **tidak** dijalankan otomatis dan tidak dicatat di tabel migrasi Supabase. Setiap migrasi dijalankan manual di SQL Editor oleh pemilik proyek setelah disetujui. Prosedur: [09 Deployment §4](/deployment/#4-prosedur-migrasi-database).
+Migrasi **tidak** dijalankan otomatis oleh deployment. Setiap migrasi diterapkan manual oleh pemilik proyek setelah disetujui. Prosedur: [09 Deployment §4](/deployment/#4-prosedur-migrasi-database).
 
-| Migrasi | Isi | Di Production |
-|---|---|---|
-| `20261210000000_security_hardening` | RLS semua tabel + policy Storage | **Terkonfirmasi** diterapkan |
-| `20261211000000_agenda_completed` | kolom `agendas.is_completed` | **Terkonfirmasi** |
-| `20261212000000_dashboard_role_respects_ban` | akun yang di-ban kehilangan akses di RLS | **Terkonfirmasi** |
-| `20261228000000_profile_role_guard` | guard role akun baru, batas input aspirasi | **Terkonfirmasi** |
-| `20261228000100_dad_server_registration` | DAD hanya lewat server, `dad_photos` privat | **Terkonfirmasi** |
-| `20261228000200_harden_handle_new_user` | trigger akun baru tidak lagi memberi role | **Terkonfirmasi** |
-| `20261228000300_drop_template_storage_policy` | hapus policy Storage sisa template | **Terkonfirmasi** |
-| `20261228000400_revoke_excess_table_grants` | cabut hak tabel yang tidak dipakai API | **Terkonfirmasi** |
-| `20261228000500_site_settings_jsonb` | `site_settings.value` menjadi jsonb | **Terkonfirmasi** |
-| `20261229000100_db_hardening` | pelaku log dari sesi, default EXECUTE dicabut, batas bucket konten | **Terkonfirmasi** diterapkan (29 Des 2026) dan file ada di `main` sejak PR #5 (merge `36bdb5a`) |
+| Migrasi | Isi |
+|---|---|
+| `20261210000000_security_hardening` | RLS semua tabel + policy Storage |
+| `20261211000000_agenda_completed` | kolom `agendas.is_completed` |
+| `20261212000000_dashboard_role_respects_ban` | akun yang di-ban kehilangan akses di RLS |
+| `20261228000000_profile_role_guard` | guard role akun baru, batas input aspirasi |
+| `20261228000100_dad_server_registration` | DAD hanya lewat server, `dad_photos` privat |
+| `20261228000200_harden_handle_new_user` | trigger akun baru tidak lagi memberi role |
+| `20261228000300_drop_template_storage_policy` | hapus policy Storage sisa template |
+| `20261228000400_revoke_excess_table_grants` | cabut hak tabel yang tidak dipakai API |
+| `20261228000500_site_settings_jsonb` | `site_settings.value` menjadi jsonb |
+| `20261229000100_db_hardening` | pelaku log dari sesi, default EXECUTE dicabut, batas bucket konten |
 
-"Diterapkan" dibuktikan dari objek yang ada di database, karena riwayat migrasi tidak tercatat otomatis. Untuk 4 migrasi, folder `supabase/rollback/` berisi SQL rollback.
-
-Menunggu merge (**Direncanakan**, belum aktif):
-
-| Migrasi | PR | Isi | Di Production |
-|---|---|---|---|
-| `20261229000000_shared_rate_limit` | #4 | tabel penghitung di schema `private` dan fungsi `rate_limit_*` untuk pembatasan percobaan lintas instance | **belum diterapkan** |
-
-Rincian semua PR: [15 Status Verifikasi §3](/verification/#3-status-pull-request-aplikasi-38).
+Untuk beberapa migrasi, folder `supabase/rollback/` berisi SQL rollback.

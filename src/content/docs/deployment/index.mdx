@@ -1,7 +1,7 @@
 ---
 title: "Deployment"
 description: "Environment, prosedur migrasi dan deployment, verifikasi, dan rollback."
-related: [database, maintenance, verification]
+related: [database, maintenance, backup-recovery]
 ---
 
 import Checklist from '../../../components/Checklist.astro';
@@ -13,7 +13,7 @@ import Checklist from '../../../components/Checklist.astro';
 | Hosting | Vercel, framework Next.js terdeteksi otomatis | **Terkonfirmasi** |
 | Production | Setiap merge ke `main` memicu deploy Production | **Terkonfirmasi** |
 | Preview | Setiap branch/PR memicu deploy Preview | **Terkonfirmasi** |
-| Database | Satu project Supabase Production; migrasi dijalankan manual | **Terkonfirmasi** |
+| Database | Supabase; migrasi dijalankan manual | **Terkonfirmasi** |
 | Konfigurasi Vercel di kode | Tidak ada `vercel.json`/`vercel.ts`; header dan gambar diatur di `next.config.ts` | **Terkonfirmasi** |
 
 Karena merge ke `main` langsung masuk Production, **merge adalah tindakan Production** dan wajib disetujui pemilik proyek.
@@ -29,13 +29,7 @@ Karena merge ke `main` langsung masuk Production, **merge adalah tindakan Produc
 
 Penjelasan tiap variabel: [02 Memulai §3](/getting-started/#3-konfigurasi-environment).
 
-**Perlu keputusan:** environment Preview belum diisi, sehingga build Preview gagal. Pilihannya: project Supabase staging terpisah untuk Preview (disarankan), atau hanya variabel publik dengan fitur server dinonaktifkan. Jangan memberi secret Production ke Preview. Analisis: [14 Keputusan §3](/decisions/#3-project-staging-untuk-vercel-preview).
-
-**Terkonfirmasi** (30 Des 2026, pengaturan Vercel dibaca saja):
-
-- Node.js `24.x`.
-- Branch Production `main`, Fluid Compute aktif.
-- Deployment Protection *Standard Protection*: Preview dan URL `*.vercel.app` butuh login Vercel; domain custom publik.
+Jangan pernah memberi secret Production ke environment Preview.
 
 ## 3. Persiapan sebelum deploy
 
@@ -55,7 +49,7 @@ Penjelasan tiap variabel: [02 Memulai §3](/getting-started/#3-konfigurasi-envir
 3. Pemilik proyek menjalankan **seluruh isi file migrasi satu kali** di Supabase SQL Editor Production.
 4. Bila muncul error: berhenti. Jangan menjalankan ulang atau rollback tanpa analisis.
 5. Jalankan query verifikasi dari deskripsi PR dan bandingkan dengan kondisi awal.
-6. Catat migrasi yang sudah diterapkan (riwayat tidak tercatat otomatis), lalu perbarui tabel migrasi di [05 Database §7](/database/#7-migrasi).
+6. Catat migrasi yang sudah diterapkan di catatan proyek, dan pastikan daftar migrasi di [05 Database §7](/database/#7-migrasi) sesuai dengan isi repository.
 
 Contoh urutan yang pernah dipakai: migrasi yang aman untuk kode lama dijalankan dulu, lalu deploy kode, lalu migrasi yang membutuhkan kode baru.
 

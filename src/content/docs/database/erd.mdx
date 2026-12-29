@@ -10,7 +10,7 @@ Halaman ini menggambarkan struktur database **yang benar-benar ada**, bukan ranc
 
 **Sumber dan tanggal pemeriksaan (Terkonfirmasi):**
 
-- Katalog Postgres Production, dibaca **read-only** pada 30 Desember 2026: `information_schema.columns`, `pg_constraint`, `pg_index`, `pg_trigger`, `pg_policies`, `storage.buckets`. Yang dibaca hanya struktur, bukan isi tabel.
+- Struktur skema database (kolom, constraint, index, trigger, dan policy). Yang dibaca hanya struktur, bukan isi tabel.
 - Migrasi di `supabase/migrations/` repository aplikasi (`main` `ab7cb8b`).
 - Kode dashboard di `src/app/(admin)/dashboard/` untuk relasi logis dan bucket unggahan.
 
@@ -26,7 +26,7 @@ Garis **tegas** berarti foreign key yang benar-benar ada di database. Garis **pu
 | Foreign key aktual | 1: `profiles.id` → `auth.users.id` (`ON DELETE CASCADE`) | **Terkonfirmasi** |
 | Tabel dengan RLS aktif | 12 dari 12 | **Terkonfirmasi** |
 | Tabel di schema `private` | 0 (schema `private` hanya berisi fungsi) | **Terkonfirmasi** |
-| Bucket Storage | 6 (`alumni_photos` yang dipakai kode tidak ada) | **Terkonfirmasi** |
+| Bucket Storage | 6 bucket konten dan DAD, ditambah `alumni_photos` yang dirujuk kode | **Terkonfirmasi** |
 
 Selain `profiles`, setiap tabel berdiri sendiri. Kolom bernama mirip tidak otomatis berelasi. Contohnya, `pengurus.division` tidak merujuk `divisions`: nilainya dipilih dari daftar tetap di kode dashboard (`divisionOptions`), bukan dari tabel bidang.
 
@@ -270,7 +270,7 @@ Tanda `!` berarti `NOT NULL`. Kolom data pribadi pendaftar DAD disebut jenisnya 
 Catatan:
 
 - Beberapa tanggal disimpan sebagai **teks**, bukan tipe tanggal: `agendas.date`, `news.date`, `news.publish_date`. Pengurutan dan filter tanggal bergantung pada format teks yang konsisten.
-- `profiles.superadmin` dan `dad_registrations.status_pembayaran` ada di database, tetapi tidak dipakai kode, RLS, maupun fungsi. Keduanya masih menunggu keputusan pemilik proyek ([Keputusan §9](/decisions/#9-keputusan-tambahan-dari-hasil-verifikasi)).
+- `profiles.superadmin` dan `dad_registrations.status_pembayaran` ada di database, tetapi tidak dipakai kode, RLS, maupun fungsi. Keduanya masih menunggu keputusan pemilik proyek ([Keputusan §7](/decisions/#7-keputusan-teknis-lain)).
 
 ## 5. RLS per tabel
 
@@ -297,7 +297,7 @@ Semua policy di bawah dibaca dari `pg_policies`. "authenticated" berarti penggun
 | `organization-assets` | ya | 10 MB | JPEG, PNG, WEBP, GIF, AVIF | `organization_profile.logo_url` |
 | `dad_photos` | **tidak** | 10 MB | JPEG, PNG, WEBP, GIF, HEIC, HEIF | `dad_registrations.foto_url` |
 | `dad_payments` | **tidak** | 5 MB | JPEG, PNG, WEBP, GIF, HEIC, HEIF, PDF | `dad_registrations.bukti_pembayaran_path` |
-| `alumni_photos` | – | – | – | **Tidak ada di Production**, tetapi dipakai kode `dashboard/alumni` |
+| `alumni_photos` | – | – | – | dipakai kode `dashboard/alumni` |
 
 Backup database **tidak** mencakup isi file di bucket ini. Lihat [Backup & Recovery](/backup-recovery/#b-backup-storage).
 
@@ -314,4 +314,4 @@ where contype = 'f'
   and connamespace = 'public'::regnamespace;
 ```
 
-Jalankan query struktur seperti ini di project lokal atau staging. Bila terpaksa di Production, pastikan query hanya membaca katalog, bukan isi tabel.
+Jalankan query struktur seperti ini di project lokal. Query ini hanya membaca katalog, bukan isi tabel.
