@@ -1,0 +1,155 @@
+---
+title: "Panduan Administrator"
+description: "Langkah kerja pengurus di dashboard: login, berita, agenda, kepengurusan, produk, unggah file, pendaftar DAD, aspirasi, pengaturan web, dan akun."
+related: [features/dashboard, maintenance, backup-recovery]
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+import Checklist from '../../../components/Checklist.astro';
+
+Panduan ini untuk pengurus yang punya akun dashboard dengan role **Admin** atau **Super Admin**. Halaman [Fitur Dashboard](/features/dashboard/) berisi rincian setiap modul. Halaman ini berisi langkah kerja sehari-hari.
+
+<Aside type="note" title="Dasar penyusunan">
+Langkah di halaman ini disusun dari kode dashboard (`main` aplikasi `ab7cb8b`) dan pengaturan bucket Storage Production (dibaca read-only 30 Des 2026). Langkahnya **belum diverifikasi** dengan login ke dashboard Production. Karena itu halaman ini tidak memuat tangkapan layar dashboard: dashboard hanya bisa dibuka dengan akun, dan isinya memuat data pribadi.
+</Aside>
+
+## 1. Siapa yang bisa apa
+
+| Kebutuhan | Admin | Super Admin |
+|---|---|---|
+| Berita, agenda, kepengurusan, bidang, alumni, produk, aspirasi | ya, kecuali halaman yang dimatikan Super Admin | ya |
+| Pendaftar DAD (data pribadi) | hanya bila tidak dibatasi di **Akses Role Admin** | ya |
+| Pengguna & Akses, Profil Organisasi, Pengaturan Web | tidak | ya |
+
+Akun dashboard tidak bisa dibuat sendiri dan tidak ada akun untuk anggota atau alumni. Semua akun dibuat oleh Super Admin.
+
+## 2. Masuk dan keluar
+
+<Steps>
+
+1. Buka `/login` di website, lalu isi email dan kata sandi akun Anda.
+2. Bila kata sandi berulang kali salah, login diblokir sementara. Hitung mundurnya tampil di layar.
+3. Selesai bekerja, keluar dari dashboard, terutama di komputer bersama.
+
+</Steps>
+
+Pesan error dan artinya ada di [Fitur Dashboard §1](/features/dashboard/#1-akun-dan-login).
+
+## 3. Menulis dan menerbitkan berita
+
+<Steps>
+
+1. Buka **Kelola Berita**, lalu tambah berita.
+2. Pilih sumber:
+   - **Berita Internal**: tulis isi dan unggah foto;
+   - **PWMU.CO**: tempel URL artikel dan isi ringkasan dengan baik, karena hanya ringkasan yang tampil di website.
+3. Isi judul. Slug dibuat otomatis dari judul.
+4. Isi ringkasan, isi, kategori, penulis, dan tanggal.
+5. Unggah cover dan foto galeri. Aturan file ada di [§7](#7-aturan-unggah-file).
+6. Pilih **Draft** untuk menyimpan tanpa terbit, atau **Terbit** agar tampil untuk publik.
+7. Simpan. Halaman publik diperbarui otomatis pada kunjungan berikutnya.
+
+</Steps>
+
+- Jangan mengubah slug berita yang sudah terbit, supaya tautan yang sudah dibagikan tetap berfungsi.
+- Menghapus berita juga menghapus cover dan foto galerinya di Storage. File itu tidak bisa dikembalikan ([Backup & Recovery](/backup-recovery/)).
+
+## 4. Mengelola kegiatan (agenda)
+
+<Steps>
+
+1. Buka **Agenda Kegiatan**, lalu tambah agenda: judul, tanggal, bulan, waktu, dan lokasi.
+2. Gambar agenda diisi dengan **URL gambar**, bukan unggahan file.
+3. Setelah kegiatan selesai, pilih **Tandai selesai**. Agenda hilang dari Beranda tetapi tetap tersimpan, dan bisa ditampilkan lagi.
+
+</Steps>
+
+## 5. Pergantian kepengurusan
+
+<Checklist id="admin-pergantian" title="Checklist pergantian kepengurusan" items={[
+  'Perbarui data di <strong>Kepengurusan</strong>: nama, jabatan, bidang, dan foto (rasio 1:1 disarankan)',
+  'Hapus pengurus lama yang tidak lagi menjabat. Foto mereka ikut terhapus dari Storage.',
+  'Perbarui deskripsi dan foto di <strong>Profil Bidang</strong> bila berubah',
+  'Super Admin: tinjau <strong>Pengguna &amp; Akses</strong>, lalu nonaktifkan atau hapus akun pengurus lama',
+  'Super Admin: periksa <strong>Akses Role Admin</strong> sesuai pembagian tugas baru',
+  'Pastikan minimal dua orang memegang role Super Admin agar akses tidak hilang bila satu orang berhalangan',
+]} />
+
+Bidang pengurus dipilih dari daftar tetap di dashboard. Daftar itu tidak otomatis mengikuti isi Profil Bidang. Menambah pilihan bidang baru membutuhkan perubahan kode.
+
+## 6. Produk Kaizen Company (Ekowir)
+
+Isi nama, deskripsi, harga, kategori, dan gambar. Atur status **Tersedia**; produk yang tidak tersedia tidak tampil di katalog. Untuk pre-order, isi lama PO dan minimal DP. Menghapus produk juga menghapus gambarnya di Storage.
+
+## 7. Aturan unggah file
+
+Aturan ini ditegakkan oleh Storage, bukan oleh formulir dashboard. File yang melanggar akan ditolak saat disimpan.
+
+| Modul | Bucket | Ukuran maksimum | Tipe file |
+|---|---|---|---|
+| Berita (cover, galeri) | `news_images` | 10 MB | JPG, PNG, WEBP, GIF, AVIF |
+| Kepengurusan | `pengurus_photos` | 10 MB | JPG, PNG, WEBP, GIF, AVIF |
+| Produk Ekowir | `ekowir_images` | 10 MB | JPG, PNG, WEBP, GIF, AVIF |
+| Logo organisasi | `organization-assets` | 10 MB | JPG, PNG, WEBP, GIF, AVIF |
+| Alumni | `alumni_photos` | – | **Tidak berfungsi**: bucket tidak ada di Production. Simpan alumni tanpa foto. |
+| Agenda, Profil Bidang | – | – | diisi URL gambar, bukan unggahan |
+
+Tips:
+
+- SVG tidak diterima. Ubah ke PNG atau WEBP.
+- Kecilkan foto sebelum diunggah (lebar sekitar 1600 px sudah cukup) supaya halaman cepat dibuka.
+- Jangan mengunggah foto yang memuat data pribadi orang lain tanpa izin.
+
+## 8. Memverifikasi pendaftar DAD
+
+<Aside type="caution" title="Data pribadi">
+Halaman ini memuat identitas, kontak, alamat, foto, dan bukti pembayaran pendaftar. Jangan memotret layar, meneruskan, atau mengunggah data ini ke grup.
+</Aside>
+
+<Steps>
+
+1. Buka **Pendaftar DAD**, lalu filter status **Menunggu**.
+2. Buka detail pendaftar. Foto dan bukti pembayaran dibuka lewat tautan sementara yang berlaku 1 jam. Bila gambar tidak tampil, muat ulang halaman.
+3. Cocokkan bukti pembayaran, lalu ubah status menjadi **Lolos Verifikasi** atau **Ditolak**.
+4. Untuk membuka atau menutup pendaftaran, gunakan tombol buka/tutup di halaman ini. Perubahan langsung berlaku di website.
+5. Ekspor CSV atau ZIP hanya bila perlu. Simpan di tempat privat, lalu hapus setelah selesai.
+
+</Steps>
+
+## 9. Menanggapi aspirasi
+
+Buka **Kotak Aspirasi**, baca detail, lalu ubah status ke **Diproses** atau **Selesai** dengan catatan tindak lanjut. Aspirasi spam boleh dihapus. Penghapusan bersifat permanen.
+
+## 10. Pengaturan web (Super Admin)
+
+| Kebutuhan | Tempat |
+|---|---|
+| Menutup satu halaman publik sementara | Pengaturan Web, tab **Akses Halaman Publik** |
+| Maintenance seluruh website | Pengaturan Web, tab **Akses Halaman Publik**, maintenance global |
+| Mengubah judul dan pesan maintenance | tab **Tampilan Maintenance** |
+| Membatasi halaman dashboard untuk Admin | tab **Akses Role Admin** |
+| Banner pengumuman dan tombol WhatsApp | tab **Pengaturan Lainnya** |
+
+Tekan **Simpan Pengaturan** setelah mengubah. Perubahan berlaku tanpa deploy ulang.
+
+## 11. Mengelola akun (Super Admin)
+
+<Steps>
+
+1. Buka **Pengguna & Akses**, lalu buat akun dengan email, kata sandi 8–72 karakter, dan role.
+2. Berikan kata sandi awal lewat jalur pribadi, lalu minta pemilik akun menggantinya.
+3. Nonaktifkan akun yang tidak dipakai. Akun nonaktif langsung ditolak walau sesinya masih terbuka.
+
+</Steps>
+
+Anda tidak bisa menghapus, menonaktifkan, atau menurunkan role akun sendiri. Ini mencegah Super Admin terakhir terkunci.
+
+## 12. Sebelum menghapus data
+
+Dashboard tidak punya fitur pulihkan, dan Production belum punya backup terjadwal. Sebelum menghapus data penting:
+
+1. Pastikan data itu memang tidak dibutuhkan lagi.
+2. Untuk penghapusan massal, minta developer membuat backup lebih dulu dengan persetujuan pemilik proyek ([Backup & Recovery](/backup-recovery/)).
+3. Periksa log aktivitas setelahnya.
+
+Masalah yang sering muncul dan solusinya: [Pemeliharaan §1](/maintenance/#1-troubleshooting).

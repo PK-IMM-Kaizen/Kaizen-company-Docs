@@ -13,20 +13,27 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      ASTRO_TELEMETRY_DISABLED: 1
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - name: Pemindaian secret dan data pribadi
         run: npm run validate
+      - name: Unit test plugin portal
+        run: npm test
       - name: Cek tipe dan konten
         run: npm run check
       - name: Build (termasuk validasi tautan dan anchor)
         run: npm run build
+      - name: Build dengan base path GitHub Pages
+        run: npm run build
         env:
-          ASTRO_TELEMETRY_DISABLED: 1
+          DOCS_BASE: /Kaizen-company-Docs
+          DOCS_SITE_URL: https://pk-imm-kaizen.github.io

@@ -1,0 +1,317 @@
+---
+title: "ERD Database"
+description: "Diagram relasi entitas database berdasarkan schema Production dan migrasi: foreign key aktual, relasi logis, rujukan Storage, dan RLS."
+related: [database, security, architecture]
+---
+
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+Halaman ini menggambarkan struktur database **yang benar-benar ada**, bukan rancangan ideal.
+
+**Sumber dan tanggal pemeriksaan (Terkonfirmasi):**
+
+- Katalog Postgres Production, dibaca **read-only** pada 30 Desember 2026: `information_schema.columns`, `pg_constraint`, `pg_index`, `pg_trigger`, `pg_policies`, `storage.buckets`. Yang dibaca hanya struktur, bukan isi tabel.
+- Migrasi di `supabase/migrations/` repository aplikasi (`main` `ab7cb8b`).
+- Kode dashboard di `src/app/(admin)/dashboard/` untuk relasi logis dan bucket unggahan.
+
+<Aside type="caution" title="Cara membaca diagram">
+Garis **tegas** berarti foreign key yang benar-benar ada di database. Garis **putus-putus** berarti relasi logis: aplikasi menghubungkan data, tetapi database tidak menjaganya. Database tidak menolak nilai yang tidak cocok pada relasi logis.
+</Aside>
+
+## 1. Ringkasan
+
+| Fakta | Nilai | Status |
+|---|---|---|
+| Tabel aplikasi di schema `public` | 12 | **Terkonfirmasi** |
+| Foreign key aktual | 1: `profiles.id` → `auth.users.id` (`ON DELETE CASCADE`) | **Terkonfirmasi** |
+| Tabel dengan RLS aktif | 12 dari 12 | **Terkonfirmasi** |
+| Tabel di schema `private` | 0 (schema `private` hanya berisi fungsi) | **Terkonfirmasi** |
+| Bucket Storage | 6 (`alumni_photos` yang dipakai kode tidak ada) | **Terkonfirmasi** |
+
+Selain `profiles`, setiap tabel berdiri sendiri. Kolom bernama mirip tidak otomatis berelasi. Contohnya, `pengurus.division` tidak merujuk `divisions`: nilainya dipilih dari daftar tetap di kode dashboard (`divisionOptions`), bukan dari tabel bidang.
+
+## 2. ERD keseluruhan
+
+Atribut yang ditampilkan dipilih seperlunya. Daftar kolom lengkap per tabel ada di [§4](#4-kolom-per-tabel).
+
+```mermaid title="ERD keseluruhan"
+erDiagram
+  AUTH_USERS ||--|| PROFILES : "FK id, ON DELETE CASCADE"
+  AUTH_USERS ||..o{ SYSTEM_LOGS : "logis: trigger isi user_email"
+  PROFILES ||..o{ SYSTEM_LOGS : "logis: trigger isi admin_name"
+  STORAGE_OBJECTS |o..o| DAD_REGISTRATIONS : "logis: foto_url, bukti_pembayaran_path"
+  STORAGE_OBJECTS |o..o{ NEWS : "logis: URL cover, gallery"
+  STORAGE_OBJECTS |o..o| PENGURUS : "logis: URL photo"
+  STORAGE_OBJECTS |o..o| PRODUCTS : "logis: URL image"
+  STORAGE_OBJECTS |o..o| ORGANIZATION_PROFILE : "logis: URL logo_url"
+
+  AUTH_USERS {
+    uuid id PK
+    text email
+  }
+  PROFILES {
+    uuid id PK, FK
+    text email
+    text full_name
+    text role
+    boolean is_active
+    text superadmin "tidak dipakai"
+  }
+  SYSTEM_LOGS {
+    uuid id PK
+    text action
+    text module
+    text user_email
+    text admin_name
+    timestamptz created_at
+  }
+  DAD_REGISTRATIONS {
+    uuid id PK
+    text status "pending, verified, rejected"
+    text foto_url
+    text bukti_pembayaran_path UK
+    text status_pembayaran "tidak dipakai"
+  }
+  NEWS {
+    bigint id PK
+    text slug UK
+    text status
+    text cover
+    text_array gallery
+  }
+  PENGURUS {
+    uuid id PK
+    text division "daftar tetap di kode"
+    text photo
+  }
+  PRODUCTS {
+    uuid id PK
+    numeric price
+    text image
+  }
+  ORGANIZATION_PROFILE {
+    integer id PK "CHECK id = 1"
+    text logo_url
+  }
+  STORAGE_OBJECTS {
+    text bucket_id
+    text name
+  }
+```
+
+Tabel tanpa relasi apa pun: `agendas`, `alumni`, `aspirations`, `divisions`, `site_settings`. Kolom gambar `agendas.image_url`, `divisions.photo`, dan `alumni.photo` diisi URL teks bebas di dashboard, bukan unggahan ke bucket. Pengecualiannya alumni: kode mencoba mengunggah ke `alumni_photos`, tetapi bucket itu tidak ada.
+
+## 3. Diagram per domain
+
+<Tabs>
+<TabItem label="Akun dan audit">
+
+```mermaid title="Domain akun dan log aktivitas"
+erDiagram
+  AUTH_USERS ||--|| PROFILES : "FK id, ON DELETE CASCADE"
+  AUTH_USERS ||..o{ SYSTEM_LOGS : "trigger system_logs_set_actor"
+  AUTH_USERS {
+    uuid id PK
+    text email
+  }
+  PROFILES {
+    uuid id PK, FK
+    text email
+    text full_name
+    text role "admin, superadmin, atau kosong"
+    boolean is_active
+  }
+  SYSTEM_LOGS {
+    uuid id PK
+    text action
+    text target
+    text type
+    text module
+    text details
+    text user_email
+    text admin_name
+    timestamptz created_at
+  }
+```
+
+- Trigger `on_auth_user_created` (`auth.users`) menjalankan `public.handle_new_user()`, yang membuat baris `profiles` dengan `id` dan `email`. Role awalnya kosong, jadi akun baru belum bisa membuka dashboard.
+- Trigger `guard_profile_role` (`profiles`) mencegah pengguna biasa mengubah role sendiri. Perubahan role hanya diterima dari SQL Editor, migrasi, atau service role.
+- Trigger `system_logs_set_actor` (`system_logs`) mengisi `user_email` dan `admin_name` dari sesi yang login (`auth.uid()`). Nilai dari browser ditimpa. Kolomnya teks salinan, bukan foreign key, sehingga log tetap ada walau akunnya dihapus.
+
+</TabItem>
+<TabItem label="Konten publik">
+
+```mermaid title="Domain konten publik"
+erDiagram
+  STORAGE_OBJECTS |o..o{ NEWS : "news_images"
+  STORAGE_OBJECTS |o..o| PENGURUS : "pengurus_photos"
+  STORAGE_OBJECTS |o..o| PRODUCTS : "ekowir_images"
+  STORAGE_OBJECTS |o..o| ORGANIZATION_PROFILE : "organization-assets"
+  NEWS {
+    bigint id PK
+    text title
+    text slug UK
+    text status "draft, published"
+    text news_type
+    text cover
+    text_array gallery
+  }
+  PENGURUS {
+    uuid id PK
+    text name
+    text position
+    text division
+    boolean is_leader
+    text photo
+  }
+  PRODUCTS {
+    uuid id PK
+    text name
+    numeric price
+    boolean available
+    boolean is_preorder
+    text image
+  }
+  ORGANIZATION_PROFILE {
+    integer id PK
+    text name
+    text logo_url
+  }
+  DIVISIONS {
+    uuid id PK
+    text name
+    text photo "URL teks"
+  }
+  AGENDAS {
+    uuid id PK
+    text title
+    text date
+    boolean is_completed
+    text image_url "URL teks"
+  }
+  ALUMNI {
+    uuid id PK
+    text name
+    text batch
+    text photo
+  }
+  STORAGE_OBJECTS {
+    text bucket_id
+    text name
+  }
+```
+
+Sejak PR #8, menghapus berita, produk, atau pengurus di dashboard ikut menghapus file di bucket modul tersebut. Database tidak melakukannya otomatis: penghapusan dijalankan oleh kode dashboard.
+
+</TabItem>
+<TabItem label="DAD dan aspirasi">
+
+```mermaid title="Domain pendaftaran DAD dan aspirasi"
+erDiagram
+  STORAGE_OBJECTS |o..o| DAD_REGISTRATIONS : "dad_photos: foto_url"
+  STORAGE_OBJECTS |o..o| DAD_REGISTRATIONS : "dad_payments: bukti_pembayaran_path"
+  DAD_REGISTRATIONS {
+    uuid id PK
+    text status "CHECK pending, verified, rejected"
+    text foto_url "nama objek"
+    text bukti_pembayaran_path UK "nama objek"
+    timestamptz created_at
+  }
+  ASPIRATIONS {
+    bigint id PK
+    text kategori
+    text pesan
+    text status
+    text admin_note
+    timestamptz created_at
+  }
+  SITE_SETTINGS {
+    text key PK "web_settings, is_dad_open"
+    jsonb value
+  }
+  STORAGE_OBJECTS {
+    text bucket_id
+    text name
+  }
+```
+
+- `dad_registrations` berisi **data pribadi**. Kolom data diri tidak ditampilkan di diagram ini.
+- `foto_url` dan `bukti_pembayaran_path` menyimpan **nama objek** di bucket privat, bukan URL publik. File dibuka lewat signed URL yang berlaku 1 jam.
+- `bukti_pembayaran_path` punya indeks unik (`dad_registrations_bukti_path_key`), sehingga satu file bukti tidak bisa dipakai dua pendaftar.
+- `site_settings` tidak berelasi, tetapi `is_dad_open` menentukan apakah server menerima pendaftaran DAD baru.
+
+</TabItem>
+</Tabs>
+
+## 4. Kolom per tabel
+
+Tanda `!` berarti `NOT NULL`. Kolom data pribadi pendaftar DAD disebut jenisnya saja.
+
+<details>
+<summary>Tampilkan semua kolom (12 tabel)</summary>
+
+| Tabel | PK | Kolom |
+|---|---|---|
+| `agendas` | `id` uuid | `title`!, `date`! (teks), `month`, `location`, `time`, `created_at`, `image_url`, `is_completed`! |
+| `alumni` | `id` uuid | `name`!, `batch`!, `role`!, `achievement`, `bio`, `photo`, `created_at`! |
+| `aspirations` | `id` bigint | `nama`, `kategori`!, `pesan`!, `status`, `created_at`, `admin_note` |
+| `dad_registrations` | `id` uuid | data diri (nama, asal, tempat dan tanggal lahir, alamat, prodi, NIM, nomor HP), `foto_url`, `bukti_pembayaran_path`, `status`!, `status_pembayaran`!, `created_at`! |
+| `divisions` | `id` uuid | `name`!, `description`, `color`, `photo`, `created_at`! |
+| `news` | `id` bigint | `title`!, `excerpt`, `content`, `category`, `date`, `publish_date`, `cover`, `gallery` (array teks), `status`, `pwmu_url`, `created_at`, `updated_at`, `slug` (unik), `author`, `news_type` |
+| `organization_profile` | `id` integer (selalu 1) | `name`!, `short_name`, `founded`, `description`, `address`, `email`, `instagram`, `whatsapp`, `logo_url`, `updated_at` |
+| `pengurus` | `id` uuid | `name`!, `position`!, `division`!, `is_leader`, `photo`, `created_at`! |
+| `products` | `id` uuid | `name`!, `description`, `price`! (numeric), `category`!, `available`, `image`, `created_at`!, `is_preorder`, `po_duration`, `dp_amount` |
+| `profiles` | `id` uuid (FK) | `email`!, `full_name`, `superadmin`!, `role`, `is_active` |
+| `site_settings` | `key` text | `value`! (jsonb) |
+| `system_logs` | `id` uuid | `admin_name`, `action`!, `target`, `type`, `created_at`!, `user_email`, `module`, `details` |
+
+</details>
+
+Catatan:
+
+- Beberapa tanggal disimpan sebagai **teks**, bukan tipe tanggal: `agendas.date`, `news.date`, `news.publish_date`. Pengurutan dan filter tanggal bergantung pada format teks yang konsisten.
+- `profiles.superadmin` dan `dad_registrations.status_pembayaran` ada di database, tetapi tidak dipakai kode, RLS, maupun fungsi. Keduanya masih menunggu keputusan pemilik proyek ([Keputusan §9](/decisions/#9-keputusan-tambahan-dari-hasil-verifikasi)).
+
+## 5. RLS per tabel
+
+Semua policy di bawah dibaca dari `pg_policies`. "authenticated" berarti pengguna yang login. Syarat tambahan, misalnya role dashboard aktif atau akses halaman DAD, diperiksa di dalam policy lewat fungsi schema `private`. Rinciannya ada di [Database §5](/database/#5-rls-dan-kebijakan-akses).
+
+| Tabel | Baca | Tambah | Ubah | Hapus |
+|---|---|---|---|---|
+| `agendas`, `alumni`, `divisions`, `news`, `pengurus`, `products`, `site_settings` | publik | login | login | login |
+| `organization_profile` | publik | login | login | tidak ada policy |
+| `aspirations` | login | **publik** (formulir aspirasi) | login | login |
+| `dad_registrations` | login | tidak ada policy: hanya lewat server | login | login |
+| `profiles` | login | tidak ada policy | tidak ada policy | tidak ada policy |
+| `system_logs` | login | login | tidak ada policy | tidak ada policy |
+
+"Tidak ada policy" artinya operasi itu ditolak untuk anon dan authenticated. Pendaftaran DAD masuk lewat Route Handler `/api/dad/register` yang memakai service role. Log aktivitas tidak bisa diubah atau dihapus dari dashboard.
+
+## 6. Storage
+
+| Bucket | Publik | Batas ukuran | Tipe file | Dirujuk oleh |
+|---|---|---|---|---|
+| `news_images` | ya | 10 MB | JPEG, PNG, WEBP, GIF, AVIF | `news.cover`, `news.gallery` |
+| `pengurus_photos` | ya | 10 MB | JPEG, PNG, WEBP, GIF, AVIF | `pengurus.photo` |
+| `ekowir_images` | ya | 10 MB | JPEG, PNG, WEBP, GIF, AVIF | `products.image` |
+| `organization-assets` | ya | 10 MB | JPEG, PNG, WEBP, GIF, AVIF | `organization_profile.logo_url` |
+| `dad_photos` | **tidak** | 10 MB | JPEG, PNG, WEBP, GIF, HEIC, HEIF | `dad_registrations.foto_url` |
+| `dad_payments` | **tidak** | 5 MB | JPEG, PNG, WEBP, GIF, HEIC, HEIF, PDF | `dad_registrations.bukti_pembayaran_path` |
+| `alumni_photos` | – | – | – | **Tidak ada di Production**, tetapi dipakai kode `dashboard/alumni` |
+
+Backup database **tidak** mencakup isi file di bucket ini. Lihat [Backup & Recovery](/backup-recovery/#b-backup-storage).
+
+## 7. Memperbarui diagram ini
+
+Setiap migrasi yang menambah tabel, kolom, constraint, atau bucket wajib diikuti pembaruan halaman ini. Cara memeriksa struktur tanpa membaca data:
+
+```sql showLineNumbers title="Foreign key di schema public (read-only)"
+select conrelid::regclass as tabel,
+       confrelid::regclass as rujukan,
+       pg_get_constraintdef(oid) as definisi
+from pg_constraint
+where contype = 'f'
+  and connamespace = 'public'::regnamespace;
+```
+
+Jalankan query struktur seperti ini di project lokal atau staging. Bila terpaksa di Production, pastikan query hanya membaca katalog, bukan isi tabel.

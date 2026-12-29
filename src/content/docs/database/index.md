@@ -42,7 +42,9 @@ Catatan kolom:
 |---|---|---|
 | `profiles.id` | `auth.users.id` | `ON DELETE CASCADE`: menghapus akun Auth ikut menghapus profilnya |
 
-Tabel lain **tidak punya foreign key**. Hubungan antardata bersifat teks, misalnya `pengurus.division` berisi nama bidang, bukan id. Aplikasi harus menjaga konsistensi nilai ini.
+Tabel lain **tidak punya foreign key**. Hubungan antardata bersifat teks. Contohnya, `pengurus.division` berisi nama bidang dari daftar tetap di kode, bukan id dan bukan rujukan ke `divisions`. Aplikasi harus menjaga konsistensi nilai ini.
+
+Diagram lengkap, relasi logis, rujukan Storage, dan RLS per tabel ada di [ERD Database](/database/erd/).
 
 ```mermaid
 erDiagram

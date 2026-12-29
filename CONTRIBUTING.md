@@ -45,6 +45,7 @@ npm run dev        # http://localhost:4321
 npm run build      # build produksi ke dist/, termasuk validasi tautan
 npm run check      # cek tipe dan konten (astro check)
 npm run validate   # pindai secret dan data pribadi
+npm test           # unit test plugin portal
 ```
 
 Struktur isi:
@@ -55,7 +56,7 @@ Struktur isi:
 - `src/components/`: komponen portal (breadcrumb, umpan balik, checklist, galeri, diagram).
 - Sidebar diatur di `astro.config.mjs`. Halaman baru harus ditambahkan di sana.
 
-Komponen yang bisa dipakai di file `.mdx`: `Steps`, `Tabs`/`TabItem`, `Aside`, `Card`, `LinkCard` dari `@astrojs/starlight/components`, serta `Checklist` dan `Gallery` dari `src/components/`. Diagram ditulis sebagai blok kode `mermaid`.
+Contoh hidup semua komponen ada di [Panduan Menulis Dokumentasi](src/content/docs/writing-guide/index.mdx). Komponen yang bisa dipakai di file `.mdx`: `Steps`, `Tabs`/`TabItem`, `Aside`, `Card`, `LinkCard` dari `@astrojs/starlight/components`, serta `Checklist` dan `Gallery` dari `src/components/`. Diagram ditulis sebagai blok kode `mermaid`.
 
 Tautan antarhalaman memakai path portal, misalnya `[Database](/database/#7-migrasi)`. Build gagal bila tautan atau anchor tidak ada.
 
@@ -63,12 +64,13 @@ Tautan antarhalaman memakai path portal, misalnya `[Database](/database/#7-migra
 
 1. Buat branch dari `main` (`docs/<topik>`).
 2. Ubah dokumen di `src/content/docs/`.
-3. Jalankan `npm run build` dan `npm run validate`. Keduanya harus lulus. Periksa juga:
+3. Jalankan `npm run build`, `npm test`, dan `npm run validate`. Semuanya harus lulus. Periksa juga:
    - tidak ada secret atau data pribadi;
    - label status sudah tepat.
 4. Tambahkan catatan di [CHANGELOG](CHANGELOG.md).
-5. Stage file secara eksplisit (jangan `git add .` atau `git add -A`), commit, push, dan buat Pull Request ke `main`. CI menjalankan build dan pemindaian yang sama.
+5. Stage file secara eksplisit (jangan `git add .` atau `git add -A`), commit, push, dan buat Pull Request ke `main`. CI menjalankan pemeriksaan yang sama, ditambah build dengan base path GitHub Pages.
 6. Merge hanya setelah disetujui pemilik proyek.
+7. Setelah merge, portal di-deploy otomatis ke GitHub Pages.
 
 ## Kapan dokumentasi wajib diperbarui
 

@@ -6,10 +6,10 @@ Portal dokumentasi resmi untuk website dan dashboard Pimpinan Komisariat IMM Kai
 
 ## Membaca dokumentasi
 
-Dokumentasi berbentuk portal web (Astro Starlight) dengan pencarian, mode gelap/terang, dan diagram interaktif. Alamat publik portal belum ditetapkan ([Deployment §8](src/content/docs/deployment/index.mdx#8-hosting-portal-dokumentasi)). Sementara itu:
+Dokumentasi berbentuk portal web (Astro Starlight) dengan pencarian, mode gelap/terang, dan diagram interaktif. Portal dapat dibuka di **https://pk-imm-kaizen.github.io/Kaizen-company-Docs/**, dan di-deploy otomatis dari `main` ([Deployment §8](src/content/docs/deployment/index.mdx#8-hosting-portal-dokumentasi)). Pilihan lain:
 
 - Baca langsung di GitHub, mulai dari [`src/content/docs/`](src/content/docs/).
-- Atau jalankan secara lokal:
+- Jalankan secara lokal:
 
   ```bash
   npm ci
@@ -23,18 +23,21 @@ Dokumentasi berbentuk portal web (Astro Starlight) dengan pencarian, mode gelap/
 | Gambaran Proyek | semua | [overview](src/content/docs/overview/index.md) |
 | Memulai | developer baru | [getting-started](src/content/docs/getting-started/index.mdx) |
 | Panduan Pengunjung | pengunjung, pengurus | [user-guide](src/content/docs/user-guide/index.mdx) |
+| Panduan Administrator | pengurus | [admin-guide](src/content/docs/admin-guide/index.mdx) |
 | Fitur publik dan dashboard | developer, pengurus | [features](src/content/docs/features/index.md) |
 | UI/UX dan Design System | developer, desainer | [design-system](src/content/docs/design-system/index.md) |
 | SEO | developer, maintainer | [seo](src/content/docs/seo/index.md) |
 | Arsitektur | developer | [architecture](src/content/docs/architecture/index.md) |
-| Database | developer | [database](src/content/docs/database/index.md) |
+| Database | developer | [database](src/content/docs/database/index.md), [ERD](src/content/docs/database/erd.mdx) |
 | API | developer | [api](src/content/docs/api/index.md) |
 | Keamanan | developer, superadmin | [security](src/content/docs/security/index.md) |
 | Pengembangan | developer | [development](src/content/docs/development/index.md) |
 | Deployment | maintainer | [deployment](src/content/docs/deployment/index.mdx) |
 | Pemeliharaan | maintainer, superadmin | [maintenance](src/content/docs/maintenance/index.md) |
+| Backup & Recovery | maintainer, pemilik proyek | [backup-recovery](src/content/docs/backup-recovery/index.mdx) |
 | Keputusan Proyek | pemilik proyek | [decisions](src/content/docs/decisions/index.md) |
 | Status Verifikasi | semua | [verification](src/content/docs/verification/index.md) |
+| Panduan Menulis | kontributor | [writing-guide](src/content/docs/writing-guide/index.mdx) |
 
 Arti label **Terkonfirmasi**, **Belum terverifikasi**, **Direncanakan**, dan **Perlu keputusan**: [CONTRIBUTING](CONTRIBUTING.md#label-status).
 
