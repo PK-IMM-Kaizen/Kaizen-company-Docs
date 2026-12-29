@@ -11,13 +11,13 @@ related: [deployment, security, user-guide]
 | Gejala | Penyebab umum | Tindakan |
 |---|---|---|
 | Berita baru belum muncul | Status masih Draft, atau cache belum diperbarui | Pastikan status **Terbit**; muat ulang halaman. Cache halaman publik paling lama 5 menit. |
-| Login diblokir | 3 kali salah kata sandi | Tunggu 5 menit |
+| Login diblokir | Terlalu sering salah kata sandi | Tunggu sampai hitung mundur selesai |
 | Kata sandi benar tetapi gagal | Akun dinonaktifkan atau belum punya role | Hubungi Super Admin |
 | Menu dashboard hilang | Dibatasi lewat **Akses Role Admin** | Hubungi Super Admin |
 | Bukti pembayaran DAD tidak tampil | Signed URL kedaluwarsa (1 jam) | Muat ulang halaman Pendaftar DAD |
 | Pengunjung melihat layar maintenance | Maintenance global atau per halaman aktif | Periksa Pengaturan Web |
 | Unggah gambar konten ditolak | File bukan gambar yang diizinkan, SVG, atau lebih dari 10 MB | Ubah ke JPG/PNG/WEBP, kecilkan ukuran |
-| Unggah foto alumni gagal | **Terkonfirmasi**: bucket alumni tidak ada di Production. Simpan alumni tanpa foto dulu. | Laporkan ke developer ([05 Database §6](/database/#6-storage)) |
+| Unggah gambar gagal | Format atau ukuran file tidak sesuai, atau bucket belum siap | Periksa aturan unggah ([05 Database §6](/database/#6-storage)); bila tetap gagal, laporkan ke developer |
 
 ### 1.2 Untuk developer
 
@@ -45,14 +45,13 @@ related: [deployment, security, user-guide]
 
 - Data pendaftar DAD (identitas, kontak, alamat, foto, bukti bayar) hanya untuk panitia.
 - File ekspor CSV/ZIP tidak boleh disebar; hapus setelah tidak diperlukan.
-- **Perlu keputusan:** kebijakan berapa lama data pendaftar dan bukti pembayaran disimpan setelah kegiatan, serta prosedur penghapusannya, belum ditetapkan ([14 Keputusan §8](/decisions/#8-masa-simpan-data-pendaftar-dad)).
+- **Perlu keputusan:** kebijakan berapa lama data pendaftar dan bukti pembayaran disimpan setelah kegiatan, serta prosedur penghapusannya, belum ditetapkan ([14 Keputusan §6](/decisions/#6-masa-simpan-data-pendaftar-dad)).
 
 ## 4. Backup dan recovery (umum)
 
-Kondisi lengkap, perbandingan strategi, dan prosedur pemulihan ada di [Backup & Recovery Center](/backup-recovery/).
+Perbandingan strategi dan prosedur pemulihan ada di [Backup & Recovery](/backup-recovery/).
 
 
-- **Terkonfirmasi** (30 Des 2026): project memakai paket Supabase **Free**, yang **tidak** menyertakan backup terjadwal. Backup Storage juga belum ada. Data dan file yang terhapus tidak bisa dipulihkan. **Perlu keputusan:** [14 Keputusan §9](/decisions/#9-keputusan-tambahan-dari-hasil-verifikasi).
 - Sebelum perubahan database besar, catat kondisi awal secara read-only dan siapkan SQL rollback.
 - File Storage tidak ikut dipulihkan oleh rollback SQL. Penghapusan file bersifat permanen.
 - Backup yang berisi data pribadi harus disimpan di tempat privat, tidak pernah di repository Git (termasuk repository ini).

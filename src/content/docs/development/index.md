@@ -29,7 +29,7 @@ Diamati dari kode `main`:
 | Komentar | Menjelaskan alasan (why), bukan mengulang kode. |
 | Lint | `eslint.config.mjs` memakai `eslint-config-next` (core-web-vitals + TypeScript). |
 
-**Belum terverifikasi:** ESLint pada seluruh repository masih melaporkan error lama di kode aplikasi `main`. Jalankan lint minimal untuk file yang Anda ubah dan jangan menambah error baru. **Perlu keputusan:** membersihkan error lama dan menjadikan lint wajib di CI ([14 Keputusan §6–§7](/decisions/#7-penanganan-error-eslint-lama)).
+**Belum terverifikasi:** ESLint pada seluruh repository masih melaporkan error lama di kode aplikasi `main`. Jalankan lint minimal untuk file yang Anda ubah dan jangan menambah error baru. **Perlu keputusan:** membersihkan error lama dan menjadikan lint wajib di CI ([14 Keputusan §4–§5](/decisions/#5-penanganan-error-eslint-lama)).
 
 ## 3. Struktur perubahan yang disarankan
 
@@ -72,17 +72,9 @@ Aturan Git (**Terkonfirmasi** dari aturan proyek di repository aplikasi):
 | GitHub CodeQL | analisis JavaScript/TypeScript setiap Pull Request (default setup) | **Terkonfirmasi** |
 | Vercel Preview | build dan Preview untuk setiap branch/PR | **Terkonfirmasi** |
 | GitHub Actions khusus | tidak ada file workflow di repository | **Terkonfirmasi** |
-| Unit test / lint / tsc otomatis di CI | belum ada | **Perlu keputusan** ([14 §6](/decisions/#6-lint-dan-automated-test-di-ci)) |
+| Unit test / lint / tsc otomatis di CI | belum ada | **Perlu keputusan** ([14 §4](/decisions/#4-lint-dan-automated-test-di-ci)) |
 
-Catatan: build Preview Vercel saat ini gagal dengan `supabaseUrl is required` karena environment Preview belum diisi ([09 Deployment §2](/deployment/#2-environment)). Ini bukan disebabkan oleh perubahan di Pull Request.
 
-## 6. Pull Request yang masih terbuka
+## 6. Pull Request
 
-Per 30 Desember 2026 di repository aplikasi.
-
-| PR | Topik | Status |
-|---|---|---|
-| #3 | dokumentasi penutupan remediasi (laporan internal) | terbuka, **tidak akan di-merge**: skrip dan tesnya sudah masuk lewat PR #7, laporan internalnya tidak layak di repository publik |
-| #4 | pembatasan permintaan bersama lintas instance server | terbuka, **Direncanakan**: menunggu persetujuan migrasi Production |
-
-PR #5, #6, #7, dan #8 sudah di-merge pada 30 Desember 2026. Rincian, urutan merge, dan dampak: [15 Status Verifikasi §3](/verification/#3-status-pull-request-aplikasi-38).
+Daftar dan status Pull Request ada di tab **Pull requests** repository aplikasi. Dokumentasi hanya menulis perubahan yang sudah di-merge ke `main` sebagai fitur aktif.

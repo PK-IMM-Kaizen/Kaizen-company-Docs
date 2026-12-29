@@ -10,7 +10,7 @@ import Checklist from '../../../components/Checklist.astro';
 Panduan ini untuk pengurus yang punya akun dashboard dengan role **Admin** atau **Super Admin**. Halaman [Fitur Dashboard](/features/dashboard/) berisi rincian setiap modul. Halaman ini berisi langkah kerja sehari-hari.
 
 <Aside type="note" title="Dasar penyusunan">
-Langkah di halaman ini disusun dari kode dashboard (`main` aplikasi `ab7cb8b`) dan pengaturan bucket Storage Production (dibaca read-only 30 Des 2026). Langkahnya **belum diverifikasi** dengan login ke dashboard Production. Karena itu halaman ini tidak memuat tangkapan layar dashboard: dashboard hanya bisa dibuka dengan akun, dan isinya memuat data pribadi.
+Langkah di halaman ini disusun dari kode dashboard (`main` aplikasi `ab7cb8b`) dan migrasi Storage. Langkahnya **belum diverifikasi** dengan login ke dashboard. Karena itu halaman ini tidak memuat tangkapan layar dashboard: dashboard hanya bisa dibuka dengan akun, dan isinya memuat data pribadi.
 </Aside>
 
 ## 1. Siapa yang bisa apa
@@ -83,7 +83,7 @@ Isi nama, deskripsi, harga, kategori, dan gambar. Atur status **Tersedia**; prod
 
 ## 7. Aturan unggah file
 
-Aturan ini ditegakkan oleh Storage, bukan oleh formulir dashboard. File yang melanggar akan ditolak saat disimpan.
+Aturan ini ditegakkan oleh Storage, bukan oleh formulir dashboard. File yang melanggar akan ditolak saat disimpan. Bila unggahan gagal walau file sudah sesuai, simpan data tanpa gambar dulu dan laporkan ke developer.
 
 | Modul | Bucket | Ukuran maksimum | Tipe file |
 |---|---|---|---|
@@ -91,7 +91,6 @@ Aturan ini ditegakkan oleh Storage, bukan oleh formulir dashboard. File yang mel
 | Kepengurusan | `pengurus_photos` | 10 MB | JPG, PNG, WEBP, GIF, AVIF |
 | Produk Ekowir | `ekowir_images` | 10 MB | JPG, PNG, WEBP, GIF, AVIF |
 | Logo organisasi | `organization-assets` | 10 MB | JPG, PNG, WEBP, GIF, AVIF |
-| Alumni | `alumni_photos` | – | **Tidak berfungsi**: bucket tidak ada di Production. Simpan alumni tanpa foto. |
 | Agenda, Profil Bidang | – | – | diisi URL gambar, bukan unggahan |
 
 Tips:
@@ -146,7 +145,7 @@ Anda tidak bisa menghapus, menonaktifkan, atau menurunkan role akun sendiri. Ini
 
 ## 12. Sebelum menghapus data
 
-Dashboard tidak punya fitur pulihkan, dan Production belum punya backup terjadwal. Sebelum menghapus data penting:
+Dashboard tidak punya fitur pulihkan. Sebelum menghapus data penting:
 
 1. Pastikan data itu memang tidak dibutuhkan lagi.
 2. Untuk penghapusan massal, minta developer membuat backup lebih dulu dengan persetujuan pemilik proyek ([Backup & Recovery](/backup-recovery/)).

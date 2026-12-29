@@ -31,7 +31,7 @@ related: [features/public, features/dashboard, security]
 
 ## 3. Matriks hak akses
 
-Hak akses data ditegakkan oleh RLS di database. Proxy dan menu dashboard mengikuti aturan yang sama. Semua baris **Terkonfirmasi** dari policy Production (29 Des 2026).
+Hak akses data ditegakkan oleh RLS di database. Proxy dan menu dashboard mengikuti aturan yang sama. Semua baris **Terkonfirmasi** dari policy di migrasi.
 
 | Data / modul | Pengunjung (anon) | Admin | Super Admin |
 |---|---|---|---|
@@ -52,6 +52,4 @@ Menu khusus Super Admin: Profil Organisasi, Pengguna & Akses, Pengaturan Web. Ad
 | Status | Fitur |
 |---|---|
 | **Terkonfirmasi** | Semua halaman di §2, modul dashboard di [Fitur dashboard](/features/dashboard/), ekspor CSV/ZIP pendaftar DAD, ID card, QR code pendaftaran, log aktivitas |
-| **Terkonfirmasi** tidak berfungsi | Unggah foto alumni (bucket yang dipakai kode tidak ada di Production) |
-| **Direncanakan** | Rate limit bersama lintas instance (PR #4), menunggu migrasi ([08 Pengembangan §6](/development/#6-pull-request-yang-masih-terbuka)) |
-| **Perlu keputusan** | Kebijakan masa simpan data pendaftar DAD dan bukti pembayaran ([14 Keputusan §8](/decisions/#8-masa-simpan-data-pendaftar-dad)) |
+| **Perlu keputusan** | Kebijakan masa simpan data pendaftar DAD dan bukti pembayaran ([14 Keputusan §6](/decisions/#6-masa-simpan-data-pendaftar-dad)) |

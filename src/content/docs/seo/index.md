@@ -109,7 +109,6 @@ Data kontak organisasi di JSON-LD diambil dari `src/lib/seo.ts`. Bila kontak res
 Temuan kecil:
 
 - Halaman 404 memuat dua tag robots, yaitu `index, follow` dari layout dan `noindex` dari Next.js. Google memakai yang paling ketat (`noindex`), jadi dampaknya kecil. **Terkonfirmasi**.
-- Domain `www.imm-kaizen.or.id` terdaftar di project Vercel, tetapi tidak merespons saat diperiksa 30 Des 2026. **Belum terverifikasi**: penyebabnya mungkin DNS. **Perlu keputusan:** pakai, alihkan, atau lepas domain itu.
 
 ## 7. Google Search Console
 

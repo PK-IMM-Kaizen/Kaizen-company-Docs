@@ -32,7 +32,7 @@ Aplikasi punya **5 Route Handler** di `src/app/api/`. Sebagian besar data lain d
 Mengembalikan status kunci login untuk pengunjung ini (dipakai halaman login untuk hitung mundur). Contoh response:
 
 ```json
-{ "locked": false, "remainingSeconds": 0, "attemptsUsed": 0, "attemptsLeft": 3, "maxAttempts": 3 }
+{ "locked": false, "remainingSeconds": 0, "attemptsUsed": 0, "attemptsLeft": <sisa>, "maxAttempts": <batas> }
 ```
 
 ### `POST`
@@ -48,7 +48,7 @@ Request:
 | Berhasil, akun punya role dashboard | `200` | `{ "success": true, "role": "admin" }` + cookie sesi |
 | Email/kata sandi salah, atau akun tanpa role dashboard | `401` | `{ "error": "Email atau kata sandi tidak valid.", "attemptsLeft": … }` |
 | Format input salah | `400` | pesan error |
-| Terkunci (3 kali gagal) | `429` | `locked: true`, `remainingSeconds`, header `Retry-After` |
+| Terkunci (batas percobaan tercapai) | `429` | `locked: true`, `remainingSeconds`, header `Retry-After` |
 | Terlalu banyak permintaan dalam waktu singkat | `429` | header `Retry-After` |
 | Origin lain | `403` | `{ "error": "Permintaan tidak diizinkan." }` |
 
@@ -118,17 +118,6 @@ Aturan isian: [Fitur publik §6](/features/public/#6-pendaftaran-dad-daftar-dad)
 
 Wajib sesi **admin** atau **superadmin** dan same-origin. Tanpa body. Memperbarui cache `/`, `/berita`, `/berita/[id]`, dan `/sitemap.xml`. Response: `{ "revalidated": true }`.
 
-## 7. Perubahan yang menunggu merge
-
-**Direncanakan**, belum aktif di `main`. PR #4 mengubah perilaku dua endpoint setelah di-merge dan migrasinya diterapkan:
-
-| Endpoint | Perubahan |
-|---|---|
-| `/api/auth/login` | Batas percobaan dihitung bersama di database untuk semua instance server. Gangguan layanan login dijawab **503** dan tidak dihitung sebagai percobaan gagal. |
-| `/api/dad/register` | Batas permintaan dihitung bersama di database. Melebihi batas dijawab **429**. |
-
-PR #5–#8 sudah di-merge dan tidak mengubah endpoint. PR #3 tidak akan di-merge (isinya sudah dibawa PR #7). Rincian: [15 Status Verifikasi §3](/verification/#3-status-pull-request-aplikasi-38).
-
-## 8. Akses data langsung ke Supabase
+## 7. Akses data langsung ke Supabase
 
 Selain endpoint di atas, halaman memakai client Supabase di browser untuk membaca dan menulis tabel sesuai RLS ([05 Database §5](/database/#5-rls-dan-kebijakan-akses)). Jangan menambah endpoint server bila operasi sudah aman dilakukan lewat RLS. Tambahkan endpoint hanya bila operasi butuh service role atau kontrol khusus.
