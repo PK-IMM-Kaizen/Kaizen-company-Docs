@@ -1,0 +1,37 @@
+---
+// Tombol buka/tutup sidebar (desktop; di HP Starlight memakai menu sendiri) + ikon sosial bawaan.
+import Default from '@astrojs/starlight/components/SocialIcons.astro';
+const { hasSidebar } = Astro.locals.starlightRoute;
+---
+
+{hasSidebar && (
+	<button type="button" class="kz-sidebar-toggle" data-kz-sidebar-toggle aria-controls="starlight__sidebar" aria-expanded="true">
+		<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path fill="none" stroke="currentColor" stroke-width="2" d="M3 5h18v14H3zM9 5v14" /></svg>
+		<span class="sr-only" data-label>Sembunyikan sidebar</span>
+	</button>
+)}
+<Default />
+
+<script>
+	// SocialIcons dirender dua kali (header dan menu HP), jadi semua salinan tombol disinkronkan.
+	const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-kz-sidebar-toggle]')];
+	const sync = () => {
+		const collapsed = document.documentElement.dataset.kzSidebar === 'collapsed';
+		const text = collapsed ? 'Tampilkan sidebar' : 'Sembunyikan sidebar';
+		for (const btn of buttons) {
+			btn.setAttribute('aria-expanded', String(!collapsed));
+			btn.querySelector('[data-label]')!.textContent = text;
+			btn.title = text;
+		}
+	};
+	for (const btn of buttons) {
+		btn.addEventListener('click', () => {
+			const collapsed = document.documentElement.dataset.kzSidebar !== 'collapsed';
+			if (collapsed) document.documentElement.dataset.kzSidebar = 'collapsed';
+			else delete document.documentElement.dataset.kzSidebar;
+			try { localStorage.setItem('kz-sidebar', collapsed ? 'collapsed' : 'open'); } catch {}
+			sync();
+		});
+	}
+	sync();
+</script>

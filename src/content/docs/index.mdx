@@ -61,6 +61,9 @@ import LatestUpdates from '../../components/LatestUpdates.astro';
 	<LinkCard title="Membuat twibbon" description="Unggah foto, atur posisi, dan unduh video 1080 × 1350." href="/user-guide/#6-membuat-twibbon" />
 	<LinkCard title="Prosedur migrasi database" description="Langkah aman menerapkan migrasi ke Production." href="/deployment/#4-prosedur-migrasi-database" />
 	<LinkCard title="Modul dashboard" description="Apa yang bisa dilakukan Admin dan Super Admin." href="/features/dashboard/" />
+	<LinkCard title="Panduan Administrator" description="Langkah kerja pengurus: berita, agenda, DAD, unggah file, akun." href="/admin-guide/" />
+	<LinkCard title="ERD Database" description="Struktur tabel, relasi aktual dan logis, RLS, dan Storage." href="/database/erd/" />
+	<LinkCard title="Backup & Recovery" description="Kondisi backup, risiko, strategi, dan prosedur pemulihan." href="/backup-recovery/" />
 	<LinkCard title="Troubleshooting" description="Masalah umum pengurus dan developer beserta solusinya." href="/maintenance/" />
 </CardGrid>
 
@@ -89,7 +92,8 @@ Halaman publik dirender di server dan di-cache (ISR 5 menit). Dashboard membaca 
 | Website publik dan dashboard | **Terkonfirmasi** berjalan di Production |
 | Penguatan database (PR #5), CSP ditegakkan (PR #6), pemisahan dokumen keamanan (PR #7), pembersihan file Storage (PR #8) | **Terkonfirmasi** di-merge dan di-deploy |
 | Rate limit bersama lintas instance (PR #4) | **Direncanakan**: menunggu persetujuan migrasi Production |
-| Backup database terjadwal, MFA, staging Preview | **Perlu keputusan** ([Keputusan Proyek](/decisions/)) |
+| Backup database dan Storage | **Perlu keputusan**: belum ada backup terjadwal ([Backup & Recovery](/backup-recovery/)) |
+| MFA, staging Preview, lisensi dokumentasi | **Perlu keputusan** ([Keputusan Proyek](/decisions/)) |
 
 Rincian bukti: [Status Verifikasi](/verification/).
 

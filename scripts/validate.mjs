@@ -18,7 +18,8 @@ const FORBIDDEN_PATHS = [
 	[/(^|\/)docs\/internal\//, 'dokumen internal'],
 	[/FINAL_AUDIT/i, 'laporan audit internal'],
 	[/\.(sql|dump|bak|csv|zip|tar|gz|7z)$/i, 'backup atau ekspor data'],
-	[/(backup|v1-map|s5-backup)/i, 'backup atau pemetaan Storage'],
+	// Folder atau file backup (bukan halaman dokumentasi yang membahas backup, mis. backup-recovery/).
+	[/(^|\/)(backups?|v1-backup|s5-backup)(\/|$)|v1-map|\.(backup|bak)$/i, 'backup atau pemetaan Storage'],
 ];
 const PATTERNS = [
 	[/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/, 'JWT / API key Supabase'],

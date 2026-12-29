@@ -86,21 +86,35 @@ Rollback kode dilakukan dengan mengembalikan deployment Production sebelumnya di
 
 ## 8. Hosting portal dokumentasi
 
-**Terkonfirmasi** (30 Des 2026): repository dokumentasi **belum terhubung** ke hosting mana pun. Portal baru bisa dijalankan lokal (`npm run dev`) dan diperiksa lewat build CI. **Perlu keputusan:** tempat hosting dan alamatnya ([14 Keputusan §9](/decisions/#9-keputusan-tambahan-dari-hasil-verifikasi)).
+Portal dokumentasi di-host di **GitHub Pages** dari repository `Kaizen-company-Docs`, terpisah dari project Vercel aplikasi.
 
-Portal adalah situs statis. Kebutuhannya:
-
-| Kebutuhan | Nilai |
+| Hal | Nilai |
 |---|---|
-| Perintah build | `npm run build` |
+| URL | `https://pk-imm-kaizen.github.io/Kaizen-company-Docs/` |
+| Pemicu deploy | push ke `main` (workflow `.github/workflows/pages.yml`), atau dijalankan manual |
+| Perintah build | `npm run build`, dengan `DOCS_BASE=/Kaizen-company-Docs` dan `DOCS_SITE_URL=https://pk-imm-kaizen.github.io` |
 | Folder hasil | `dist/` |
-| Node.js | 22.12 atau lebih baru (diuji dengan 24) |
-| Environment | `DOCS_SITE_URL`: alamat publik portal, misalnya `https://docs.contoh.test`. Bukan rahasia. Dipakai untuk canonical URL dan sitemap. |
-| Server | Tidak perlu. Tidak ada API, database, atau secret. |
+| Node.js | 22.12 atau lebih baru (CI memakai 24) |
+| Secret | Tidak ada. Portal statis, tanpa API, database, atau kredensial. |
+| Biaya | Gratis untuk repository publik |
 
-Pilihan hosting:
+Alasan memilih GitHub Pages:
 
-1. **Vercel**: buat project baru dari repository dokumentasi. Framework terdeteksi sebagai Astro. Project ini terpisah dari project aplikasi.
-2. **GitHub Pages**: tambahkan workflow deploy Pages. Bila portal dilayani di sub-path (`/<repo>/`), atur `base` di `astro.config.mjs`.
+- repository dokumentasi sudah publik;
+- tidak butuh akun atau project baru di layanan lain;
+- deployment tercatat di environment `github-pages` repository;
+- rollback cukup dengan revert commit atau menjalankan ulang workflow dari commit sebelumnya.
 
-Membuat project hosting, menambah domain atau subdomain, dan mengubah DNS membutuhkan persetujuan pemilik proyek. Belum ada yang dilakukan.
+Catatan:
+
+- Portal dilayani di sub-path `/Kaizen-company-Docs/`. Tautan internal ditulis tanpa sub-path. Saat build, `src/plugins/remark-base-links.mjs` dan `src/routeData.ts` menambahkannya otomatis.
+- Halaman `404.html` dilayani GitHub Pages untuk alamat yang tidak ada.
+- `robots.txt` tidak dibuat. GitHub Pages untuk project melayani portal di sub-path, sedangkan mesin pencari hanya membaca `robots.txt` di root domain. Sitemap tersedia di `sitemap-index.xml`.
+
+**Perlu keputusan:** domain khusus, misalnya `docs.imm-kaizen.org`. Langkahnya:
+
+1. Tambahkan record DNS `CNAME` ke `pk-imm-kaizen.github.io` di pengelola DNS domain.
+2. Isi domain itu di **Settings → Pages** repository.
+3. Ubah `DOCS_BASE` menjadi `/` dan `DOCS_SITE_URL` ke domain baru di `pages.yml`.
+
+Perubahan DNS membutuhkan persetujuan pemilik domain. Belum ada yang dilakukan.

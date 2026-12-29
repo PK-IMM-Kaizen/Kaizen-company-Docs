@@ -1,5 +1,7 @@
 // Diagram Mermaid: dirender di browser (dimuat hanya bila halaman punya diagram), mengikuti tema,
 // dan bisa dibuka di dialog dengan zoom (tombol, roda mouse + Ctrl, keyboard) dan geser (drag).
+import DOMPurify from 'dompurify';
+
 const figures = [...document.querySelectorAll<HTMLElement>('.kz-diagram')];
 
 if (figures.length) {
@@ -11,6 +13,7 @@ if (figures.length) {
 		const dark = document.documentElement.dataset.theme === 'dark';
 		mermaid.initialize({
 			startOnLoad: false,
+			suppressErrorRendering: true,
 			securityLevel: 'strict',
 			theme: 'base',
 			fontFamily: 'Inter Variable, system-ui, sans-serif',
@@ -20,22 +23,59 @@ if (figures.length) {
 		});
 		await Promise.all(
 			figures.map(async (fig, i) => {
-				const { svg } = await mermaid.render(`kz-mermaid-${counter++}`, sources[i]);
+				if (!fig.querySelector('.kz-diagram__source')) addSource(fig, sources[i]);
 				let stage = fig.querySelector<HTMLElement>('.kz-diagram__stage');
-				if (!stage) {
-					stage = document.createElement('div');
-					stage.className = 'kz-diagram__stage';
-					fig.querySelector('.kz-mermaid')!.replaceWith(stage);
-					const btn = document.createElement('button');
-					btn.type = 'button';
-					btn.className = 'kz-diagram__open';
-					btn.textContent = 'Perbesar diagram';
-					btn.addEventListener('click', () => openViewer(stage!));
-					fig.append(btn);
+				try {
+					await mermaid.parse(sources[i]);
+					const { svg } = await mermaid.render(`kz-mermaid-${counter++}`, sources[i]);
+					if (!stage) {
+						stage = document.createElement('div');
+						stage.className = 'kz-diagram__stage';
+						stage.setAttribute('role', 'img');
+						stage.setAttribute('aria-label', fig.dataset.title || 'Diagram');
+						fig.querySelector('.kz-mermaid')!.replaceWith(stage);
+						const btn = document.createElement('button');
+						btn.type = 'button';
+						btn.className = 'kz-diagram__open';
+						btn.textContent = 'Perbesar diagram';
+						btn.addEventListener('click', () => openViewer(stage!));
+						fig.prepend(btn);
+					}
+					// Lapisan kedua di atas securityLevel 'strict': SVG disanitasi sebelum masuk DOM.
+					const clean = DOMPurify.sanitize(svg, {
+						USE_PROFILES: { svg: true, svgFilters: true, html: true },
+						ADD_TAGS: ['foreignObject'],
+						RETURN_DOM_FRAGMENT: true,
+					});
+					if (!clean?.firstChild) throw new Error('SVG kosong setelah sanitasi');
+					stage.replaceChildren(clean);
+					fig.classList.remove('kz-diagram--error');
+				} catch (err) {
+					// Sumber diagram tidak valid: tampilkan pesan dan sumbernya, jangan diagram kosong.
+					console.error('Diagram gagal dirender', err);
+					fig.classList.add('kz-diagram--error');
+					fig.querySelector<HTMLDetailsElement>('.kz-diagram__source')!.open = true;
 				}
-				stage.innerHTML = svg;
 			})
 		);
+	};
+
+	const addSource = (fig: HTMLElement, source: string) => {
+		const details = document.createElement('details');
+		details.className = 'kz-diagram__source';
+		details.innerHTML = '<summary>Lihat sumber diagram (Mermaid)</summary><div class="kz-diagram__source-body"><button type="button">Salin sumber</button><pre><code></code></pre></div>';
+		details.querySelector('code')!.textContent = source;
+		const copy = details.querySelector('button')!;
+		copy.addEventListener('click', async () => {
+			try {
+				await navigator.clipboard.writeText(source);
+				copy.textContent = 'Tersalin';
+			} catch {
+				copy.textContent = 'Gagal menyalin';
+			}
+			setTimeout(() => (copy.textContent = 'Salin sumber'), 1500);
+		});
+		fig.append(details);
 	};
 
 	const openViewer = (stage: HTMLElement) => {
@@ -57,7 +97,7 @@ if (figures.length) {
 		const inner = dialog.querySelector<HTMLElement>('.kz-viewer__inner')!;
 		const canvas = dialog.querySelector<HTMLElement>('.kz-viewer__canvas')!;
 		const out = dialog.querySelector('output')!;
-		inner.innerHTML = stage.innerHTML;
+		inner.replaceChildren(...[...stage.childNodes].map((n) => n.cloneNode(true)));
 		let scale = 1, x = 0, y = 0;
 		const apply = () => {
 			inner.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
@@ -90,9 +130,12 @@ if (figures.length) {
 	};
 
 	render().catch((err) => {
-		console.error('Diagram gagal dirender', err);
+		// Modul Mermaid gagal dimuat (mis. jaringan): tampilkan sumber sebagai teks.
+		console.error('Mermaid gagal dimuat', err);
 		figures.forEach((f) => f.classList.add('kz-diagram--error'));
 	});
 	// Render ulang saat tema berganti.
 	new MutationObserver(() => render()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 }
+
+export {};

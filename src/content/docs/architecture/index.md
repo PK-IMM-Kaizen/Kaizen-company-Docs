@@ -184,3 +184,96 @@ Catatan: domain project Supabase ditulis langsung di `next.config.ts` (izin gamb
 2. **API server minimal**: hanya untuk operasi yang butuh service role atau kontrol khusus.
 3. **Pengaturan tanpa deploy**: maintenance dan pengumuman disimpan di database.
 4. **Defense in depth**: role dicek di proxy, Route Handler, dan RLS.
+
+## 8. Deployment
+
+**Terkonfirmasi** (30 Des 2026) dari pengaturan project Vercel (read-only) dan riwayat deployment.
+
+```mermaid title="Diagram deployment"
+flowchart LR
+  subgraph GH[GitHub: Kaizen-company-App]
+    PR[Branch dan Pull Request]
+    MAIN[main]
+  end
+  subgraph VC[Vercel, paket Hobby, Node.js 24]
+    PREV[Deployment Preview]
+    PROD[Deployment Production]
+  end
+  subgraph SB[Supabase, paket Free]
+    DB[(Postgres + RLS)]
+    ST[(Storage: 6 bucket)]
+    AU[Auth]
+  end
+  DEV[Developer] -->|push| PR
+  PR -->|merge| MAIN
+  PR -->|build otomatis| PREV
+  MAIN -->|build otomatis| PROD
+  PROD -->|www.imm-kaizen.org| USER[Pengunjung dan pengurus]
+  PROD --> DB
+  PROD --> ST
+  PROD --> AU
+  DEV -.->|migrasi SQL manual, dengan persetujuan| DB
+```
+
+- Setiap push ke `main` memicu deployment Production. Domain kanonis `www.imm-kaizen.org`; `imm-kaizen.org` dialihkan (308) ke sana.
+- Deployment Preview untuk Pull Request **gagal by design**: environment Preview tidak punya URL Supabase, sehingga build berhenti. Ini mencegah Preview terhubung ke database Production ([Keputusan §3](/decisions/#3-project-staging-untuk-vercel-preview)).
+- Migrasi database **tidak** dijalankan otomatis oleh deployment. Migrasi diterapkan manual di SQL Editor, setelah disetujui ([Deployment §4](/deployment/#4-prosedur-migrasi-database)).
+
+## 9. Status data
+
+Perubahan status yang dijalankan dashboard. Nilai di dalam tanda kurung adalah nilai yang tersimpan di database.
+
+```mermaid title="Status pendaftar DAD"
+stateDiagram-v2
+  [*] --> Menunggu: pendaftaran diterima server
+  Menunggu: Menunggu (pending)
+  Lolos: Lolos Verifikasi (verified)
+  Ditolak: Ditolak (rejected)
+  Menunggu --> Lolos: panitia memverifikasi
+  Menunggu --> Ditolak: panitia menolak
+  Lolos --> Ditolak: panitia mengubah status
+  Ditolak --> Lolos: panitia mengubah status
+  Menunggu --> [*]: dihapus permanen
+  Lolos --> [*]: dihapus permanen
+  Ditolak --> [*]: dihapus permanen
+```
+
+Dashboard tidak menyediakan tombol untuk mengembalikan status ke **Menunggu**.
+
+```mermaid title="Status berita dan agenda"
+stateDiagram-v2
+  state Berita {
+    [*] --> Draft
+    Draft --> Terbit: pilih Terbit lalu simpan
+    Terbit --> Draft: pilih Draft lalu simpan
+  }
+  state Agenda {
+    [*] --> Aktif
+    Aktif --> Selesai: Tandai selesai
+    Selesai --> Aktif: tampilkan kembali
+  }
+```
+
+- Status pendaftar DAD dibatasi constraint `CHECK` di database: hanya `pending`, `verified`, atau `rejected`.
+- Status berita (`draft`/`published`), aspirasi (`pending`/`process`/`resolved`), dan agenda (`is_completed`) hanya dijaga oleh dashboard, tanpa constraint database.
+
+## 10. Alur administrator
+
+```mermaid title="Alur kerja administrator"
+flowchart TD
+  L[Login di /login] --> P{Proxy: sesi valid dan role dashboard?}
+  P -- tidak --> X[Kembali ke /login]
+  P -- ya --> D[Dashboard]
+  D --> K[Kelola konten: berita, agenda, pengurus, produk]
+  D --> V[Verifikasi pendaftar DAD]
+  D --> A[Tindak lanjut aspirasi]
+  D --> S{Super Admin?}
+  S -- ya --> U[Pengguna & Akses, Profil Organisasi, Pengaturan Web]
+  K --> W[(Supabase: tulis lewat RLS)]
+  V --> W
+  A --> W
+  U --> R[Route Handler server: service role]
+  W --> LOG[(system_logs: pelaku diisi trigger)]
+```
+
+Langkah kerja per tugas ada di [Panduan Administrator](/admin-guide/).

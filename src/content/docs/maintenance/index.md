@@ -49,7 +49,10 @@ related: [deployment, security, user-guide]
 
 ## 4. Backup dan recovery (umum)
 
-- **Terkonfirmasi** (30 Des 2026): project memakai paket Supabase **Free**, yang **tidak** menyertakan backup terjadwal. Data yang terhapus tidak bisa dipulihkan dari backup Supabase. **Perlu keputusan:** [14 Keputusan §9](/decisions/#9-keputusan-tambahan-dari-hasil-verifikasi).
+Kondisi lengkap, perbandingan strategi, dan prosedur pemulihan ada di [Backup & Recovery Center](/backup-recovery/).
+
+
+- **Terkonfirmasi** (30 Des 2026): project memakai paket Supabase **Free**, yang **tidak** menyertakan backup terjadwal. Backup Storage juga belum ada. Data dan file yang terhapus tidak bisa dipulihkan. **Perlu keputusan:** [14 Keputusan §9](/decisions/#9-keputusan-tambahan-dari-hasil-verifikasi).
 - Sebelum perubahan database besar, catat kondisi awal secara read-only dan siapkan SQL rollback.
 - File Storage tidak ikut dipulihkan oleh rollback SQL. Penghapusan file bersifat permanen.
 - Backup yang berisi data pribadi harus disimpan di tempat privat, tidak pernah di repository Git (termasuk repository ini).

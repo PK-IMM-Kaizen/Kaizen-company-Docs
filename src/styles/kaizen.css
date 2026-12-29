@@ -125,10 +125,14 @@ h1#_top,
 .kz-status--unverified { background: #fdf1d6; color: #7a4a00; border-color: #f0d79a; }
 .kz-status--planned { background: #e4eefa; color: #1d4f86; border-color: #bcd3ef; }
 .kz-status--decision { background: #f8e3df; color: #7d1c1d; border-color: #ecc0b9; }
+.kz-status--missing { background: #fbe4e4; color: #8a1c1c; border-color: #efb9b9; }
+.kz-status--blocked { background: #ececec; color: #3f3f3f; border-color: #cfcfcf; }
 :root[data-theme='dark'] .kz-status--confirmed { background: #15301b; color: #a8e2b4; border-color: #285c33; }
 :root[data-theme='dark'] .kz-status--unverified { background: #3a2a07; color: #f6d78a; border-color: #6b5110; }
 :root[data-theme='dark'] .kz-status--planned { background: #13263d; color: #a9c9f0; border-color: #284d78; }
 :root[data-theme='dark'] .kz-status--decision { background: #3d1213; color: #f5b8ae; border-color: #73282a; }
+:root[data-theme='dark'] .kz-status--missing { background: #401010; color: #ffb3b3; border-color: #7a2424; }
+:root[data-theme='dark'] .kz-status--blocked { background: #2b2b2b; color: #d6d6d6; border-color: #4d4d4d; }
 
 /* ---------- Breadcrumb ---------- */
 .kz-breadcrumb ol {
@@ -183,12 +187,45 @@ h1#_top,
 	font-size: var(--sl-text-xs);
 	color: var(--sl-color-gray-3);
 }
-.kz-diagram--error .kz-mermaid::before {
-	content: 'Diagram tidak bisa dirender. Sumber diagram: ';
+.kz-diagram--error::before {
+	content: 'Diagram tidak bisa dirender. Sumber diagram ditampilkan di bawah.';
 	display: block;
+	margin-bottom: var(--kz-space-2);
 	font-weight: 600;
+	color: var(--sl-color-white);
+}
+.kz-diagram--error .kz-mermaid:has(~ .kz-diagram__source) {
+	display: none;
+}
+.kz-diagram__source {
+	margin-top: var(--kz-space-3);
+	font-size: var(--sl-text-sm);
+}
+.kz-diagram__source summary {
+	cursor: pointer;
+	color: var(--sl-color-gray-2);
+}
+.kz-diagram__source-body {
+	position: relative;
+	margin-top: var(--kz-space-2);
+}
+.kz-diagram__source-body button {
+	position: absolute;
+	top: var(--kz-space-2);
+	right: var(--kz-space-2);
+}
+.kz-diagram__source pre {
+	margin: 0;
+	padding: var(--kz-space-3);
+	padding-top: 2.8rem;
+	overflow-x: auto;
+	border-radius: var(--kz-radius-sm);
+	background: var(--sl-color-black);
+	border: 1px solid var(--kz-border);
+	font-size: var(--sl-text-xs);
 }
 .kz-diagram__open,
+.kz-diagram__source button,
 .kz-viewer button,
 .kz-checklist button,
 .kz-feedback button {
@@ -454,4 +491,90 @@ h1#_top,
 .sl-markdown-content img {
 	border-radius: var(--kz-radius);
 	border: 1px solid var(--kz-border);
+}
+
+/* ---------- Sidebar desktop bisa disembunyikan ---------- */
+.kz-sidebar-toggle {
+	display: none;
+	align-items: center;
+	justify-content: center;
+	width: 2.25rem;
+	height: 2.25rem;
+	margin-inline-end: 0.25rem;
+	border: 1px solid var(--kz-border);
+	border-radius: var(--kz-radius-sm);
+	background: transparent;
+	color: var(--sl-color-gray-2);
+	cursor: pointer;
+}
+.kz-sidebar-toggle:hover {
+	color: var(--sl-color-white);
+	border-color: var(--sl-color-accent);
+}
+@media (min-width: 50rem) {
+	.kz-sidebar-toggle {
+		display: inline-flex;
+	}
+	/* Hanya geser konten; --sl-sidebar-width tetap karena kolom TOC kanan juga memakainya. */
+	:root[data-kz-sidebar='collapsed'][data-has-sidebar],
+	:root[data-kz-sidebar='collapsed'] [data-has-sidebar] {
+		--sl-content-inline-start: 0rem;
+	}
+	:root[data-kz-sidebar='collapsed'] .sidebar-pane {
+		display: none;
+	}
+}
+
+/* ---------- Notifikasi singkat (salin tautan) ---------- */
+.kz-toast {
+	position: fixed;
+	inset-inline: 0;
+	bottom: 1.5rem;
+	width: max-content;
+	max-width: 90vw;
+	margin: 0 auto;
+	padding: 0.5rem 1rem;
+	border-radius: 999px;
+	background: var(--sl-color-white);
+	color: var(--sl-color-black);
+	font-size: var(--sl-text-sm);
+	box-shadow: var(--kz-shadow);
+	opacity: 0;
+	transform: translateY(0.5rem);
+	transition: opacity 150ms, transform 150ms;
+	pointer-events: none;
+	z-index: 100;
+}
+.kz-toast[data-show] {
+	opacity: 1;
+	transform: none;
+}
+
+/* ---------- Konten yang bisa dibuka/tutup ---------- */
+.sl-markdown-content details {
+	margin: var(--kz-space-4) 0;
+	border: 1px solid var(--kz-border);
+	border-radius: var(--kz-radius);
+	background: var(--kz-surface);
+}
+.sl-markdown-content details > summary {
+	padding: var(--kz-space-3) var(--kz-space-4);
+	font-weight: 600;
+	cursor: pointer;
+	color: var(--sl-color-white);
+}
+.sl-markdown-content details[open] > summary {
+	border-bottom: 1px solid var(--kz-border);
+}
+.sl-markdown-content details > :not(summary) {
+	margin-inline: var(--kz-space-4);
+}
+.sl-markdown-content details > :last-child {
+	margin-bottom: var(--kz-space-4);
+}
+@media (prefers-reduced-motion: reduce) {
+	.kz-toast,
+	.kz-checklist__track > div {
+		transition: none;
+	}
 }

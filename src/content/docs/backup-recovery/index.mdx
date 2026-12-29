@@ -1,0 +1,232 @@
+---
+title: "Backup & Recovery Center"
+description: "Kondisi backup database dan Storage, risiko kehilangan data, perbandingan strategi backup, dan prosedur pemulihan."
+related: [maintenance, database/erd, decisions]
+---
+
+import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import Checklist from '../../../components/Checklist.astro';
+
+Halaman ini menjelaskan apa yang **sudah** dan **belum** dilindungi backup, serta cara memulihkan sistem bila data hilang.
+
+<Aside type="danger" title="Kondisi saat ini">
+Production **tidak memiliki backup database terjadwal** dan **tidak memiliki backup Storage**. Data atau file yang terhapus hari ini tidak bisa dipulihkan dari backup mana pun yang terverifikasi.
+</Aside>
+
+**Cara audit (30 Desember 2026):** semua pemeriksaan bersifat **read-only**. Tidak ada backup yang dijalankan, tidak ada data yang diunduh, dan tidak ada pengaturan yang diubah. Sumber pemeriksaan:
+
+- halaman Backups di dashboard Supabase;
+- katalog database (extension dan schema `cron`);
+- metadata `storage.objects`: jumlah dan ukuran saja;
+- workflow GitHub Actions di repository aplikasi dan dokumentasi;
+- isi repository aplikasi (`main` `ab7cb8b`);
+- dokumentasi resmi Supabase.
+
+Arti status:
+
+| Status | Arti |
+|---|---|
+| **VERIFIED** | Terbukti lewat konfigurasi atau bukti aktual |
+| **NOT CONFIGURED** | Terbukti belum dikonfigurasi |
+| **NOT VERIFIED** | Belum ada bukti yang cukup. Bukan berarti tidak ada. |
+| **BLOCKED** | Tidak dapat diperiksa karena keterbatasan akses |
+
+## Ringkasan risiko
+
+| Skenario | Dampak saat ini |
+|---|---|
+| Baris terhapus tidak sengaja dari dashboard | Hilang permanen. Dashboard tidak punya fitur pulihkan. |
+| File gambar atau bukti DAD terhapus | Hilang permanen |
+| Migrasi yang salah merusak data | Hanya bisa diperbaiki dengan SQL rollback, bila tersedia, dan hanya untuk perubahan struktur. Data yang sudah berubah tidak kembali. |
+| Project Supabase terhapus atau akun diambil alih | Seluruh database, akun, dan file hilang |
+| Kode aplikasi rusak | **Aman**: kode ada di GitHub dan setiap deployment Vercel bisa di-rollback |
+
+Ukuran data saat audit: database sekitar **13 MB**, Storage sekitar **62 MB** di 6 bucket. Ukuran sekecil ini membuat backup manual mingguan masih ringan dan cepat.
+
+## A. Backup database
+
+| Butir | Status | Bukti / keterangan |
+|---|---|---|
+| Paket Supabase | **VERIFIED**: Free | Halaman Backups dashboard Supabase menyatakan paket ini tidak menyertakan backup project |
+| Backup otomatis harian | **NOT CONFIGURED** | Backup harian tersedia mulai paket Pro (riwayat 7 hari). Project ini memakai Free. |
+| Point-in-Time Recovery (PITR) | **NOT CONFIGURED** | PITR adalah add-on berbayar untuk paket Pro ke atas |
+| Backup manual (`supabase db dump`) rutin | **NOT VERIFIED** | Tidak ada skrip, jadwal, atau catatan backup database di repository aplikasi. Backup di komputer pengurus tidak bisa diperiksa dari sini. |
+| GitHub Actions untuk backup | **NOT CONFIGURED** | Repository aplikasi hanya punya CodeQL dan Copilot (setup bawaan GitHub). Repository dokumentasi hanya punya CI build. |
+| Scheduler di database | **NOT CONFIGURED** | Extension `pg_cron` tidak terpasang dan schema `cron` tidak ada |
+| Scheduler di Vercel | **NOT CONFIGURED** | Tidak ada `vercel.json` atau `vercel.ts`, jadi tidak ada cron job |
+| Scheduler atau backup di layanan luar | **BLOCKED** | Tidak ada akses untuk memeriksa layanan di luar GitHub, Vercel, dan Supabase |
+| Frekuensi, retensi, lokasi, enkripsi | Tidak berlaku | Tidak ada backup terjadwal |
+| Bukti backup terakhir berhasil | **NOT VERIFIED** | Tidak ditemukan |
+| Prosedur restore pernah diuji | **NOT VERIFIED** | Belum ada catatan uji restore database |
+
+Catatan: repository aplikasi berisi skrip `scripts/dad-rename-objects.mjs` dan `scripts/dad-orphan-delete.mjs`. Keduanya membuat salinan objek tertentu sebelum operasi pemeliharaan Storage, dan bisa mengembalikannya. Ini **bukan** backup sistem: cakupannya hanya objek yang sedang diubah, dan tidak terjadwal.
+
+## B. Backup Storage
+
+Backup database **tidak** mencadangkan file. Menurut dokumentasi Supabase, backup database hanya memuat **metadata** objek Storage (nama, bucket, ukuran), bukan isi file. Me-restore backup lama tidak mengembalikan file yang sudah dihapus. Aturan ini berlaku juga di paket berbayar.
+
+| Butir | Status | Bukti / keterangan |
+|---|---|---|
+| Isi file memiliki backup | **NOT CONFIGURED** | Tidak ada skrip, workflow, atau penyimpanan cadangan file di repository mana pun |
+| Metadata objek | Ada di database `storage.objects` | Ikut hilang bersama database bila tidak ada backup database |
+| Backup file di penyimpanan luar | **BLOCKED** | Tidak ada akses untuk memeriksa |
+| Retensi dan enkripsi | Tidak berlaku | – |
+
+| Bucket | Isi | Prioritas pemulihan |
+|---|---|---|
+| `dad_payments` (privat) | bukti pembayaran DAD (**data pribadi**) | tinggi: tidak bisa dibuat ulang |
+| `dad_photos` (privat) | foto pendaftar DAD (**data pribadi**) | tinggi: tidak bisa dibuat ulang |
+| `organization-assets` | logo organisasi | sedang: biasanya ada salinan desain |
+| `news_images`, `pengurus_photos`, `ekowir_images` | gambar konten | sedang: sebagian mungkin masih ada di perangkat pengurus |
+
+## C. Strategi backup
+
+Perkiraan biaya mengikuti halaman harga Supabase dan GitHub saat audit. Cek ulang sebelum memutuskan.
+
+| | 1. Supabase Pro | 2. Supabase CLI manual | 3. GitHub Actions terjadwal | 4. Backup Storage terpisah |
+|---|---|---|---|---|
+| Melindungi | database | database | database (bisa juga file) | file Storage |
+| Biaya | sekitar USD 25 per bulan; PITR mulai sekitar USD 100 per bulan | gratis | gratis untuk menit Actions; penyimpanan luar mungkin berbayar kecil | gratis sampai berbayar kecil, tergantung penyimpanan |
+| Kompleksitas | rendah | sedang | tinggi | sedang |
+| Keamanan | dikelola Supabase | bergantung pada disiplin pengurus menyimpan file terenkripsi | butuh secret connection string di GitHub; berisiko bila salah konfigurasi | butuh service role key dan penyimpanan terenkripsi |
+| Perawatan | hampir tidak ada | manual setiap jadwal | perlu dipantau bila gagal | manual atau ikut workflow |
+| RPO (data maksimum yang hilang) | 24 jam (PITR: sekitar 2 menit) | sepanjang jarak antarbackup, misalnya 7 hari | jarak jadwal, misalnya 24 jam | jarak jadwal |
+| RTO (perkiraan waktu pulih) | kurang dari 1 jam untuk ukuran data saat ini | 1–3 jam | 1–3 jam | 1–2 jam |
+| Kelebihan | otomatis, restore dari dashboard, project tidak di-pause | tanpa biaya, file dump bisa disimpan di luar Supabase | otomatis tanpa biaya paket | satu-satunya cara melindungi file |
+| Kekurangan | biaya tetap; file Storage tetap tidak dicadangkan | mudah terlupa; dump berisi hash kata sandi dan data pribadi | repository ini publik: log dan artifact tidak boleh berisi data | perlu skrip dan kunci enkripsi |
+
+<Aside type="caution" title="Isi file dump">
+Menurut dokumentasi Supabase, file data hasil `supabase db dump` memuat hash kata sandi, secret MFA, dan refresh token aktif. File itu juga memuat data pribadi pendaftar. Jangan pernah meng-commit-nya, mengunggahnya sebagai artifact GitHub Actions, atau menyimpannya tanpa enkripsi.
+</Aside>
+
+**RECOMMENDATION** (perlu persetujuan pemilik proyek):
+
+1. **Sekarang, tanpa biaya:** backup manual mingguan dengan Supabase CLI (database) dan salinan isi bucket. Hasilnya disimpan terenkripsi di penyimpanan organisasi yang privat. Lakukan juga sebelum setiap migrasi atau penghapusan massal.
+2. **Bila anggaran tersedia:** naik ke Supabase Pro untuk backup harian otomatis. Backup Storage terpisah tetap diperlukan.
+3. **Otomatisasi** dengan GitHub Actions hanya di repository **privat** khusus backup. Connection string disimpan sebagai secret, dan hasil dienkripsi sebelum diunggah ke penyimpanan luar. Jangan dijalankan di repository aplikasi atau dokumentasi, karena keduanya publik.
+4. **Uji restore** ke project Supabase non-Production minimal sekali setelah backup pertama, lalu setiap 6 bulan.
+
+Belum ada satu pun langkah di atas yang dijalankan. Semuanya menyentuh data Production, sehingga butuh persetujuan terpisah.
+
+## D. Prosedur pemulihan
+
+<Aside type="note" title="Status prosedur">
+Semua prosedur di bawah adalah **panduan** dari dokumentasi Supabase dan struktur proyek ini. Prosedur ini **belum pernah diuji** terhadap backup Production. Satu-satunya yang pernah diuji adalah mode `restore` skrip objek DAD, dan pengujiannya di database lokal (Docker), bukan di Production.
+</Aside>
+
+### Persiapan sebelum restore
+
+<Checklist id="restore-persiapan" title="Sebelum restore" items={[
+  'Pemilik proyek menyetujui restore dan memahami bahwa data setelah titik backup akan hilang',
+  'Umumkan maintenance: aktifkan <strong>Maintenance global</strong> di Pengaturan Web bila dashboard masih bisa dibuka',
+  'Catat kondisi sekarang secara read-only: jumlah baris per tabel dan jumlah objek per bucket',
+  'Pastikan file backup lengkap: <code>roles.sql</code>, <code>schema.sql</code>, <code>data.sql</code>, dan arsip file Storage beserta checksum',
+  'Uji restore lebih dulu ke project Supabase baru atau lokal, bukan langsung ke Production',
+  'Siapkan connection string tujuan di terminal lokal. Jangan ditulis ke file yang di-commit.',
+]} />
+
+### Pemulihan database
+
+<Steps>
+
+1. Buat backup dari project lama bila masih bisa diakses. Ini perintah resmi Supabase CLI.
+
+   ```bash
+   supabase db dump --remote="$SUPABASE_DB_URL" -f roles.sql --role-only
+   supabase db dump --remote="$SUPABASE_DB_URL" -f schema.sql
+   supabase db dump --remote="$SUPABASE_DB_URL" -f data.sql --use-copy --data-only
+   ```
+
+2. Restore ke database tujuan dalam satu transaksi. `session_replication_role = replica` mematikan trigger selama impor, sehingga trigger seperti `system_logs_set_actor` tidak menimpa data lama.
+
+   ```bash
+   psql \
+     --single-transaction \
+     --variable ON_ERROR_STOP=1 \
+     --file roles.sql \
+     --file schema.sql \
+     --command 'SET session_replication_role = replica' \
+     --file data.sql \
+     --dbname "$TARGET_DB_URL"
+   ```
+
+3. Bila tujuan adalah project baru: jalankan ulang konfigurasi yang tidak ikut ter-restore. Ini mencakup pengaturan Auth (signup dimatikan, provider email), bucket Storage beserta batas ukuran dan tipe file, dan environment variable di Vercel.
+
+4. Hapus file dump dari komputer setelah restore terverifikasi, atau simpan kembali dalam keadaan terenkripsi.
+
+</Steps>
+
+### Pemulihan Storage
+
+<Steps>
+
+1. Pastikan bucket tujuan sudah ada dengan pengaturan yang sama ([ERD §6](/database/erd/#6-storage)).
+2. Unggah ulang file per bucket dengan path yang **sama persis** seperti saat dicadangkan. Kolom database menyimpan path atau URL berdasarkan nama objek.
+3. Untuk objek DAD yang dicadangkan oleh skrip pemeliharaan, gunakan mode `restore` skrip tersebut. Mode ini memeriksa checksum setiap file.
+4. Bila project tujuan berbeda, URL publik ikut berubah. Kolom `news.cover`, `news.gallery`, `pengurus.photo`, `products.image`, dan `organization_profile.logo_url` harus diperbarui ke domain project baru, begitu juga daftar izin gambar dan CSP di `next.config.ts`.
+
+</Steps>
+
+### Validasi setelah restore
+
+<Tabs>
+<TabItem label="Integritas data">
+
+Jalankan di database tujuan. Query ini hanya menghitung, tidak menampilkan isi data pribadi.
+
+```sql showLineNumbers title="Cek rujukan file DAD yang hilang"
+-- Pendaftar yang foto atau bukti bayarnya tidak ditemukan di Storage.
+select
+  count(*) filter (where d.foto_url is not null and f.id is null) as foto_hilang,
+  count(*) filter (where d.bukti_pembayaran_path is not null and b.id is null) as bukti_hilang
+from public.dad_registrations d
+left join storage.objects f on f.bucket_id = 'dad_photos' and f.name = d.foto_url
+left join storage.objects b on b.bucket_id = 'dad_payments' and b.name = d.bukti_pembayaran_path;
+```
+
+```sql showLineNumbers title="Cek profil tanpa akun dan role"
+select
+  (select count(*) from public.profiles p
+     where not exists (select 1 from auth.users u where u.id = p.id)) as profil_yatim,
+  (select count(*) from public.profiles where role in ('admin', 'superadmin')) as akun_dashboard;
+```
+
+Hasil yang diharapkan: `foto_hilang`, `bukti_hilang`, dan `profil_yatim` bernilai 0. `akun_dashboard` sama dengan jumlah yang dicatat sebelum restore.
+
+</TabItem>
+<TabItem label="Aplikasi">
+
+<Checklist id="restore-validasi-app" title="Setelah restore" items={[
+  'Beranda, Berita, Kepengurusan, Bidang, Produk, dan Kontak tampil dengan gambar',
+  'Login dashboard berhasil dan menu sesuai role',
+  'Detail pendaftar DAD bisa membuka foto dan bukti pembayaran',
+  'Formulir aspirasi bisa dikirim',
+  'Satu aksi dashboard tercatat di log aktivitas dengan nama akun yang benar',
+  'Tidak ada error baru di log Vercel dan Supabase',
+  'Maintenance global dimatikan kembali',
+]} />
+
+</TabItem>
+</Tabs>
+
+### Skenario disaster recovery
+
+| Skenario | Langkah utama |
+|---|---|
+| Satu baris atau satu berita terhapus | Restore backup ke project terpisah, lalu salin baris itu saja ke Production dengan persetujuan |
+| File konten terhapus | Unggah ulang dari backup Storage atau dari perangkat pengurus, lalu cek kolom URL-nya |
+| Migrasi merusak struktur | Jalankan SQL di `supabase/rollback/` bila tersedia. Bila data ikut rusak, restore ke titik sebelum migrasi. |
+| Project Supabase hilang atau diambil alih | Buat project baru, restore database dan Storage, ganti semua key di Vercel, perbarui domain Supabase di `next.config.ts`, lalu deploy ulang |
+| Akun dashboard diambil alih | Nonaktifkan akun di Pengguna & Akses, ganti kata sandi, tinjau log aktivitas, lalu pulihkan data yang diubah dari backup |
+| Kode atau deployment rusak | Instant Rollback di Vercel atau revert Pull Request. Tidak perlu backup data. |
+
+## E. Keputusan yang diperlukan
+
+| Keputusan | Status |
+|---|---|
+| Strategi backup database (manual, Pro, atau otomatis) | **PENDING DECISION** |
+| Lokasi penyimpanan backup terenkripsi dan siapa pemegang kuncinya | **PENDING DECISION** |
+| Frekuensi backup dan masa simpan | **PENDING DECISION** |
+| Izin menjalankan backup pertama dan uji restore | **PENDING DECISION**: menyentuh data Production |
+
+Analisis lengkap ada di [Keputusan Proyek §9](/decisions/#9-keputusan-tambahan-dari-hasil-verifikasi).

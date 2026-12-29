@@ -1,0 +1,283 @@
+---
+title: "Panduan Menulis Dokumentasi"
+description: "Cara memakai blok kode, diagram Mermaid, tab, langkah, checklist, dan komponen lain di portal ini, lengkap dengan contoh yang dirender."
+related: [contributing, changelog, design-system]
+---
+
+import { Aside, Badge, Steps, Tabs, TabItem, Card, CardGrid, LinkCard, FileTree } from '@astrojs/starlight/components';
+import Checklist from '../../../components/Checklist.astro';
+
+Halaman ini sekaligus contoh hidup. Setiap komponen di bawah dirender dengan cara yang sama seperti di halaman lain. Aturan isi dan alur kontribusi ada di [Berkontribusi](/contributing/).
+
+## 1. Blok kode
+
+Syntax highlighting memakai Expressive Code (berbasis Shiki), dengan tema terang dan gelap mengikuti pilihan tema portal. Setiap blok punya tombol salin. Kode yang panjang bisa digeser ke samping.
+
+### Opsi blok kode
+
+| Tulis setelah nama bahasa | Hasil |
+|---|---|
+| `title="nama-file.ts"` | judul atau nama file di atas blok |
+| `showLineNumbers` | nomor baris |
+| `{2,4-5}` | menyorot baris 2 dan 4–5 |
+| `ins={3}` / `del={2}` | menandai baris ditambah atau dihapus |
+
+### Contoh per bahasa
+
+<Tabs syncKey="lang">
+<TabItem label="SQL">
+
+```sql showLineNumbers title="supabase/migrations/contoh.sql" {4-5}
+-- Contoh pola (nama fungsi hanya contoh): fungsi pembantu di schema private.
+create or replace function private.is_dashboard_admin()
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = (select auth.uid()) and role in ('admin', 'superadmin') and is_active
+  );
+$$;
+```
+
+</TabItem>
+<TabItem label="TypeScript">
+
+```ts title="src/lib/contoh.ts" ins={3} del={2}
+export function slugify(title: string): string {
+	return title.toLowerCase().replace(/ /g, '-');
+	return title.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+```
+
+</TabItem>
+<TabItem label="TSX">
+
+```tsx title="src/components/contoh/Badge.tsx"
+type Props = { status: 'draft' | 'published' };
+
+export function StatusBadge({ status }: Props) {
+	return <span className={status === 'published' ? 'badge-green' : 'badge-gray'}>{status}</span>;
+}
+```
+
+</TabItem>
+<TabItem label="JavaScript">
+
+```js title="scripts/contoh.mjs"
+import { readFileSync } from 'node:fs';
+const settings = JSON.parse(readFileSync('settings.json', 'utf8'));
+console.log(Object.keys(settings).length, 'pengaturan');
+```
+
+</TabItem>
+<TabItem label="JSON">
+
+```json title="package.json (potongan)"
+{
+  "scripts": {
+    "build": "astro build",
+    "test": "node --test tests/*.test.mjs"
+  }
+}
+```
+
+</TabItem>
+<TabItem label="Bash">
+
+```bash
+npm ci
+npm run build && npm run validate
+```
+
+</TabItem>
+<TabItem label="YAML">
+
+```yaml title=".github/workflows/ci.yml (potongan)"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+```
+
+</TabItem>
+<TabItem label="HTML / CSS">
+
+```html
+<button type="button" class="kz-btn" aria-pressed="false">Ya</button>
+```
+
+```css
+.kz-btn[aria-pressed='true'] {
+	background: var(--sl-color-accent);
+}
+```
+
+</TabItem>
+<TabItem label="Go">
+
+```go
+// Contoh sintaks saja: proyek ini tidak memakai Go.
+package main
+
+import "fmt"
+
+func main() {
+	fmt.Println("IMM Kaizen")
+}
+```
+
+</TabItem>
+<TabItem label="Markdown">
+
+````md
+## Judul bagian
+
+Pernyataan penting diberi label **Terkonfirmasi**.
+
+```mermaid
+flowchart LR
+  A --> B
+```
+````
+
+</TabItem>
+</Tabs>
+
+## 2. Diagram Mermaid
+
+Tulis blok kode dengan bahasa `mermaid`. Diagram dirender di browser, mengikuti tema, dan bisa dibuka lebih besar lewat tombol **Perbesar diagram**. Di tampilan besar, diagram bisa di-zoom dengan tombol, Ctrl + roda mouse, atau tombol `+`/`-`, dan digeser dengan drag atau tombol panah. Sumber setiap diagram bisa dilihat dan disalin. Judul opsional: ` ```mermaid title="Judul" `.
+
+Jenis yang dipakai di portal ini, dengan contoh nyatanya:
+
+| Jenis | Kata kunci | Contoh di portal |
+|---|---|---|
+| Flowchart dan diagram arsitektur | `flowchart` | [Arsitektur §1](/architecture/#1-gambaran-umum) |
+| Sequence diagram | `sequenceDiagram` | [Arsitektur §4](/architecture/#4-alur-utama) |
+| Entity Relationship Diagram | `erDiagram` | [ERD Database](/database/erd/) |
+| State diagram | `stateDiagram-v2` | [Arsitektur §9](/architecture/#9-status-data) |
+| Diagram deployment | `flowchart` + `subgraph` | [Arsitektur §8](/architecture/#8-deployment) |
+
+```mermaid title="Contoh: alur kontribusi dokumentasi"
+sequenceDiagram
+  participant P as Penulis
+  participant G as GitHub
+  participant C as CI
+  P->>G: push branch docs/topik
+  P->>G: buka Pull Request
+  G->>C: jalankan validate, check, build
+  C-->>G: hasil lulus atau gagal
+  G-->>P: review dan merge
+```
+
+Bila sumber diagram salah, portal menampilkan pesan dan sumbernya, bukan area kosong:
+
+```mermaid title="Contoh diagram dengan sintaks salah"
+flowchart LR
+  A -->
+```
+
+<Aside type="caution">
+Diagram harus menggambarkan implementasi yang benar-benar ada. Jangan menggambar relasi, layanan, atau alur yang belum diterapkan tanpa label **Direncanakan**.
+</Aside>
+
+## 3. Label status
+
+Tulis label dengan huruf tebal. Portal menampilkannya sebagai badge, dan teksnya tetap terbaca di GitHub.
+
+| Tulis | Tampil | Dipakai untuk |
+|---|---|---|
+| `**Terkonfirmasi**` | **Terkonfirmasi** | sudah dicocokkan dengan kode atau Production |
+| `**Belum terverifikasi**` | **Belum terverifikasi** | belum ada bukti cukup |
+| `**Direncanakan**` | **Direncanakan** | belum ada di `main` |
+| `**Perlu keputusan**` | **Perlu keputusan** | menunggu pemilik proyek |
+| `**VERIFIED**`, `**NOT VERIFIED**`, `**NOT CONFIGURED**`, `**BLOCKED**` | **VERIFIED**, **NOT VERIFIED**, **NOT CONFIGURED**, **BLOCKED** | hasil audit, misalnya di [Backup & Recovery](/backup-recovery/) |
+| `**RECOMMENDATION**`, `**PENDING DECISION**` | **RECOMMENDATION**, **PENDING DECISION** | rekomendasi dan keputusan tertunda |
+
+Untuk badge di luar tabel, gunakan komponen `Badge`: <Badge text="Baru" variant="tip" /> <Badge text="Perhatian" variant="caution" />.
+
+## 4. Komponen konten
+
+<Tabs>
+<TabItem label="Callout">
+
+<Aside>Catatan biasa.</Aside>
+<Aside type="tip">Tips.</Aside>
+<Aside type="caution">Peringatan.</Aside>
+<Aside type="danger">Bahaya: tindakan yang tidak bisa dibatalkan.</Aside>
+
+</TabItem>
+<TabItem label="Langkah">
+
+<Steps>
+
+1. Langkah pertama.
+2. Langkah kedua, boleh berisi blok kode:
+
+   ```bash
+   npm run dev
+   ```
+
+3. Langkah terakhir.
+
+</Steps>
+
+</TabItem>
+<TabItem label="Checklist">
+
+<Checklist id="contoh-panduan-menulis" title="Contoh checklist" items={[
+  'Status centang disimpan di browser pembaca',
+  'Progres dihitung otomatis',
+  'Tombol <strong>Atur ulang</strong> mengosongkan semua centang',
+]} />
+
+</TabItem>
+<TabItem label="Struktur file">
+
+<FileTree>
+
+- src/
+  - content/docs/
+    - database/
+      - index.md
+      - erd.mdx
+  - components/
+  - styles/kaizen.css
+- astro.config.mjs
+
+</FileTree>
+
+</TabItem>
+<TabItem label="Kartu">
+
+<CardGrid>
+	<Card title="Kartu" icon="document">Isi singkat.</Card>
+	<LinkCard title="Kartu tautan" description="Membuka halaman lain." href="/database/erd/" />
+</CardGrid>
+
+</TabItem>
+</Tabs>
+
+### Konten yang bisa dibuka
+
+Gunakan `<details>` untuk isi panjang yang tidak perlu dibaca semua orang, misalnya daftar kolom lengkap.
+
+<details>
+<summary>Contoh: klik untuk membuka</summary>
+
+Isi di dalam `<details>` tetap bisa memuat **Markdown**, tabel, dan kode.
+
+</details>
+
+### Gambar
+
+Gambar Markdown biasa (`![alt](img/nama.jpg)`) otomatis bisa diperbesar dengan klik. Untuk beberapa gambar sekaligus, gunakan komponen `Gallery` (contoh di [Panduan Pengunjung](/user-guide/#sekilas-halaman-website)). Teks alt wajib menjelaskan isi gambar.
+
+## 5. Tautan
+
+- Tautan antarhalaman ditulis dengan path portal: `[ERD](/database/erd/#6-storage)`.
+- Path ditulis absolut dari root portal. Bila portal dilayani di sub-path, seperti di GitHub Pages, base path ditambahkan otomatis saat build.
+- Build gagal bila halaman atau anchor tujuan tidak ada.
+- Setiap judul punya ikon tautan. Klik ikon itu untuk menyalin tautan langsung ke bagian tersebut.

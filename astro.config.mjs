@@ -6,14 +6,21 @@ import starlightImageZoom from 'starlight-image-zoom';
 import starlightLinksValidator from 'starlight-links-validator';
 import { remarkMermaid } from './src/plugins/remark-mermaid.mjs';
 import { remarkStatusBadges } from './src/plugins/remark-status-badges.mjs';
+import { remarkBaseLinks } from './src/plugins/remark-base-links.mjs';
 
 const REPO = 'https://github.com/PK-IMM-Kaizen/Kaizen-company-Docs';
 
-// URL publik portal belum ditetapkan (lihat halaman Deployment). Isi DOCS_SITE_URL saat build
-// agar canonical dan sitemap memakai domain yang benar.
+// DOCS_SITE_URL: asal URL publik (canonical, sitemap). DOCS_BASE: sub-path bila portal tidak
+// dilayani di root domain, mis. /Kaizen-company-Docs di GitHub Pages. Keduanya bukan rahasia.
+const base = process.env.DOCS_BASE || '/';
+
 export default defineConfig({
 	site: process.env.DOCS_SITE_URL || undefined,
-	markdown: { processor: unified({ remarkPlugins: [remarkMermaid, remarkStatusBadges] }) },
+	base,
+	trailingSlash: 'always',
+	markdown: {
+		processor: unified({ remarkPlugins: [remarkMermaid, remarkStatusBadges, [remarkBaseLinks, { base }]] }),
+	},
 	integrations: [
 		starlight({
 			title: 'Dokumentasi PK IMM Kaizen',
@@ -33,14 +40,17 @@ export default defineConfig({
 				'@fontsource-variable/montserrat',
 				'./src/styles/kaizen.css',
 			],
+			routeMiddleware: './src/routeData.ts',
 			components: {
+				Head: './src/components/Head.astro',
+				SocialIcons: './src/components/SocialIcons.astro',
 				PageTitle: './src/components/PageTitle.astro',
 				Footer: './src/components/Footer.astro',
 			},
 			plugins: [starlightImageZoom(), starlightLinksValidator({ errorOnLocalLinks: true })],
 			sidebar: [
 				{ label: 'Mulai', items: ['overview', 'getting-started'] },
-				{ label: 'Panduan Pengguna', items: ['user-guide'] },
+				{ label: 'Panduan Pengguna', items: ['user-guide', 'admin-guide'] },
 				{
 					label: 'Produk',
 					items: [
@@ -49,9 +59,12 @@ export default defineConfig({
 						'seo',
 					],
 				},
-				{ label: 'Teknis', items: ['architecture', 'database', 'api', 'security'] },
-				{ label: 'Operasional', items: ['development', 'deployment', 'maintenance'] },
-				{ label: 'Tata Kelola', items: ['decisions', 'verification', 'changelog', 'contributing'] },
+				{
+					label: 'Teknis',
+					items: ['architecture', { label: 'Database', items: [{ label: 'Ringkasan database', slug: 'database' }, 'database/erd'] }, 'api', 'security'],
+				},
+				{ label: 'Operasional', items: ['development', 'deployment', 'maintenance', 'backup-recovery'] },
+				{ label: 'Tata Kelola', items: ['decisions', 'verification', 'changelog', 'contributing', 'writing-guide'] },
 			],
 		}),
 	],

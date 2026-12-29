@@ -2,6 +2,24 @@
 
 Semua perubahan penting pada dokumentasi ini dicatat di sini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [3.1.0] — 2026-12-30
+
+### Ditambahkan
+
+- **ERD Database**: diagram keseluruhan dan per domain dari katalog Production (read-only) dan migrasi. Menampilkan foreign key aktual, relasi logis, rujukan Storage, kolom per tabel, dan RLS per tabel.
+- **Backup & Recovery Center**: audit backup database dan Storage, perbandingan strategi (biaya, RPO, RTO), prosedur pemulihan, validasi, dan skenario disaster recovery.
+- **Panduan Administrator**: langkah kerja pengurus di dashboard, termasuk aturan unggah file per bucket.
+- **Panduan Menulis Dokumentasi**: contoh hidup blok kode berbagai bahasa, diagram Mermaid, label status, dan komponen.
+- Arsitektur: diagram deployment, diagram status data, dan alur administrator.
+- Status Verifikasi §4: klasifikasi ulang semua item tertunda.
+- Portal: tombol buka/tutup sidebar desktop, salin tautan judul, konten yang bisa dibuka, nomor baris dan sorotan baris kode, sumber diagram yang bisa disalin, dan pesan error diagram.
+- Deploy otomatis ke GitHub Pages dari `main`, serta unit test plugin portal di CI.
+
+### Diubah
+
+- Hosting portal: GitHub Pages di `https://pk-imm-kaizen.github.io/Kaizen-company-Docs/`. Domain khusus masih menunggu keputusan.
+- Keputusan §9: backup mencakup database **dan** Storage.
+
 ## [3.0.0] — 2026-12-30
 
 ### Ditambahkan

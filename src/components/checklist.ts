@@ -22,3 +22,5 @@ for (const list of document.querySelectorAll<HTMLElement>('[data-kz-checklist]')
 	});
 	update();
 }
+
+export {};
