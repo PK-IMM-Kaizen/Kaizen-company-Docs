@@ -1,0 +1,106 @@
+---
+title: "Deployment"
+description: "Environment, prosedur migrasi dan deployment, verifikasi, dan rollback."
+related: [database, maintenance, verification]
+---
+
+import Checklist from '../../../components/Checklist.astro';
+
+## 1. Model deployment
+
+| Hal | Keterangan | Status |
+|---|---|---|
+| Hosting | Vercel, framework Next.js terdeteksi otomatis | **Terkonfirmasi** |
+| Production | Setiap merge ke `main` memicu deploy Production | **Terkonfirmasi** |
+| Preview | Setiap branch/PR memicu deploy Preview | **Terkonfirmasi** |
+| Database | Satu project Supabase Production; migrasi dijalankan manual | **Terkonfirmasi** |
+| Konfigurasi Vercel di kode | Tidak ada `vercel.json`/`vercel.ts`; header dan gambar diatur di `next.config.ts` | **Terkonfirmasi** |
+
+Karena merge ke `main` langsung masuk Production, **merge adalah tindakan Production** dan wajib disetujui pemilik proyek.
+
+## 2. Environment
+
+| Variabel | Production | Preview |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | wajib | wajib agar build berhasil |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | wajib | wajib |
+| `SUPABASE_SERVICE_ROLE_KEY` | wajib | **jangan** memakai key Production |
+| `LOGIN_GUARD_SECRET` | wajib | nilai terpisah dari Production |
+
+Penjelasan tiap variabel: [02 Memulai §3](/getting-started/#3-konfigurasi-environment).
+
+**Perlu keputusan:** environment Preview belum diisi, sehingga build Preview gagal. Pilihannya: project Supabase staging terpisah untuk Preview (disarankan), atau hanya variabel publik dengan fitur server dinonaktifkan. Jangan memberi secret Production ke Preview. Analisis: [14 Keputusan §3](/decisions/#3-project-staging-untuk-vercel-preview).
+
+**Terkonfirmasi** (30 Des 2026, pengaturan Vercel dibaca saja):
+
+- Node.js `24.x`.
+- Branch Production `main`, Fluid Compute aktif.
+- Deployment Protection *Standard Protection*: Preview dan URL `*.vercel.app` butuh login Vercel; domain custom publik.
+
+## 3. Persiapan sebelum deploy
+
+<Checklist id="sebelum-deploy" title="Sebelum deploy" items={[
+  'Pull Request sudah direview dan disetujui.',
+  '<code>npm test</code>, <code>npx tsc --noEmit</code>, dan <code>npm run build</code> lulus.',
+  'Lint tidak menambah error baru pada file yang diubah.',
+  'Bila ada migrasi: sudah diuji lokal, urutan migrasi terhadap deploy kode sudah jelas, dan rollback tersedia.',
+  'Environment Production yang dibutuhkan sudah ada (dicek tanpa menampilkan nilainya).',
+  'Dokumentasi di repository ini sudah diperbarui.',
+]} />
+
+## 4. Prosedur migrasi database
+
+1. Baca bagian "Penerapan" di deskripsi Pull Request. Di sana tertulis apakah migrasi dijalankan **sebelum** atau **sesudah** deploy kode.
+2. Catat kondisi awal secara read-only (objek yang akan diubah) untuk pembanding dan rollback.
+3. Pemilik proyek menjalankan **seluruh isi file migrasi satu kali** di Supabase SQL Editor Production.
+4. Bila muncul error: berhenti. Jangan menjalankan ulang atau rollback tanpa analisis.
+5. Jalankan query verifikasi dari deskripsi PR dan bandingkan dengan kondisi awal.
+6. Catat migrasi yang sudah diterapkan (riwayat tidak tercatat otomatis), lalu perbarui tabel migrasi di [05 Database §7](/database/#7-migrasi).
+
+Contoh urutan yang pernah dipakai: migrasi yang aman untuk kode lama dijalankan dulu, lalu deploy kode, lalu migrasi yang membutuhkan kode baru.
+
+## 5. Prosedur deployment
+
+1. Pastikan semua butir [§3](#3-persiapan-sebelum-deploy) terpenuhi.
+2. Jalankan migrasi yang harus mendahului kode ([§4](#4-prosedur-migrasi-database)).
+3. Merge Pull Request ke `main` (dengan persetujuan). Vercel membuat deployment Production.
+4. Tunggu deployment selesai di dashboard Vercel.
+5. Jalankan migrasi yang harus menyusul kode, bila ada.
+6. Lakukan verifikasi [§6](#6-verifikasi-setelah-deploy).
+
+## 6. Verifikasi setelah deploy
+
+<Checklist id="setelah-deploy" title="Setelah deploy" items={[
+  'Beranda dan satu halaman tiap jenis konten tampil normal.',
+  'Login dashboard berhasil; menu sesuai role.',
+  'Satu aksi dashboard tercatat di log aktivitas dengan nama/email akun yang benar.',
+  'Formulir aspirasi bisa dikirim.',
+  'Halaman Pendaftaran DAD sesuai status buka/tutup.',
+  'Header keamanan ada (<code>curl -I https://<domain>/login</code>).',
+  'Tidak ada error baru di log Vercel.',
+]} />
+
+## 7. Rollback aplikasi
+
+Rollback kode dilakukan dengan mengembalikan deployment Production sebelumnya di Vercel (Instant Rollback) atau revert Pull Request. Rollback kode **tidak** mengembalikan perubahan database; gunakan SQL di `supabase/rollback/` bila tersedia, dengan persetujuan.
+
+## 8. Hosting portal dokumentasi
+
+**Terkonfirmasi** (30 Des 2026): repository dokumentasi **belum terhubung** ke hosting mana pun. Portal baru bisa dijalankan lokal (`npm run dev`) dan diperiksa lewat build CI. **Perlu keputusan:** tempat hosting dan alamatnya ([14 Keputusan §9](/decisions/#9-keputusan-tambahan-dari-hasil-verifikasi)).
+
+Portal adalah situs statis. Kebutuhannya:
+
+| Kebutuhan | Nilai |
+|---|---|
+| Perintah build | `npm run build` |
+| Folder hasil | `dist/` |
+| Node.js | 22.12 atau lebih baru (diuji dengan 24) |
+| Environment | `DOCS_SITE_URL`: alamat publik portal, misalnya `https://docs.contoh.test`. Bukan rahasia. Dipakai untuk canonical URL dan sitemap. |
+| Server | Tidak perlu. Tidak ada API, database, atau secret. |
+
+Pilihan hosting:
+
+1. **Vercel**: buat project baru dari repository dokumentasi. Framework terdeteksi sebagai Astro. Project ini terpisah dari project aplikasi.
+2. **GitHub Pages**: tambahkan workflow deploy Pages. Bila portal dilayani di sub-path (`/<repo>/`), atur `base` di `astro.config.mjs`.
+
+Membuat project hosting, menambah domain atau subdomain, dan mengubah DNS membutuhkan persetujuan pemilik proyek. Belum ada yang dilakukan.

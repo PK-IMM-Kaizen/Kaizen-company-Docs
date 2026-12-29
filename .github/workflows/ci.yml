@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Pemindaian secret dan data pribadi
+        run: npm run validate
+      - name: Cek tipe dan konten
+        run: npm run check
+      - name: Build (termasuk validasi tautan dan anchor)
+        run: npm run build
+        env:
+          ASTRO_TELEMETRY_DISABLED: 1

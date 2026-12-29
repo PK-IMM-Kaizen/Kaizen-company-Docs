@@ -1,0 +1,75 @@
+---
+// Footer: dokumentasi terkait, umpan balik, lalu footer bawaan (edit, terakhir diubah, prev/next).
+import Default from '@astrojs/starlight/components/Footer.astro';
+import { getEntry } from 'astro:content';
+
+const route = Astro.locals.starlightRoute;
+const isHome = route.entry.id === 'index' || route.entry.id === '';
+const isNotFound = route.entry.id === '404';
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const related = await Promise.all(
+	(route.entry.data.related ?? []).map(async (id) => {
+		const e = await getEntry('docs', id);
+		if (!e) throw new Error(`related: halaman "${id}" tidak ada (${route.entry.id})`);
+		return { href: `${base}${id}/`, title: e.data.title, description: e.data.description };
+	})
+);
+const issueBase = 'https://github.com/PK-IMM-Kaizen/Kaizen-company-Docs/issues/new';
+const page = `/${route.entry.id}/`;
+const issueUrl = (kind: string) =>
+	`${issueBase}?${new URLSearchParams({
+		title: `[Umpan balik] ${route.entry.data.title}`,
+		body: `Halaman: ${page}\nPenilaian: ${kind}\n\nApa yang perlu diperbaiki atau ditambahkan?\n`,
+	})}`;
+---
+
+{related.length > 0 && (
+	<section class="kz-related" aria-labelledby="kz-related-title">
+		<h2 id="kz-related-title">Dokumentasi terkait</h2>
+		<ul>
+			{related.map((r) => (
+				<li><a href={r.href}><strong>{r.title}</strong>{r.description && <span>{r.description}</span>}</a></li>
+			))}
+		</ul>
+	</section>
+)}
+
+{!isHome && !isNotFound && (
+	<section class="kz-feedback" data-kz-feedback aria-labelledby="kz-feedback-title">
+		<h2 id="kz-feedback-title">Apakah halaman ini membantu?</h2>
+		<div class="kz-feedback__actions">
+			<button type="button" data-vote="ya" aria-pressed="false">Ya</button>
+			<button type="button" data-vote="tidak" aria-pressed="false">Tidak</button>
+		</div>
+		<p class="kz-feedback__thanks" data-thanks hidden role="status">
+			Terima kasih. Penilaian tersimpan di browser Anda saja. Untuk saran, <a data-issue-ya href={issueUrl('membantu')} hidden>buka Issue di GitHub</a><a data-issue-tidak href={issueUrl('kurang membantu')} hidden>tulis apa yang kurang di GitHub Issue</a>.
+		</p>
+	</section>
+)}
+
+<Default />
+
+<script>
+	import './diagrams';
+	import './checklist';
+
+	// Umpan balik: tidak dikirim ke server mana pun. Pilihan disimpan per halaman di localStorage.
+	for (const box of document.querySelectorAll<HTMLElement>('[data-kz-feedback]')) {
+		const key = `kz-feedback:${location.pathname}`;
+		const thanks = box.querySelector<HTMLElement>('[data-thanks]')!;
+		const show = (vote: string) => {
+			box.querySelectorAll<HTMLButtonElement>('[data-vote]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.vote === vote)));
+			thanks.hidden = false;
+			thanks.querySelector<HTMLElement>('[data-issue-ya]')!.hidden = vote !== 'ya';
+			thanks.querySelector<HTMLElement>('[data-issue-tidak]')!.hidden = vote !== 'tidak';
+		};
+		const saved = localStorage.getItem(key);
+		if (saved) show(saved);
+		box.querySelectorAll<HTMLButtonElement>('[data-vote]').forEach((b) =>
+			b.addEventListener('click', () => {
+				localStorage.setItem(key, b.dataset.vote!);
+				show(b.dataset.vote!);
+			})
+		);
+	}
+</script>

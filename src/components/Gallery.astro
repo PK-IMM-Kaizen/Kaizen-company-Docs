@@ -1,0 +1,17 @@
+---
+// Galeri gambar responsif; tiap gambar bisa diperbesar lewat komponen Zoom dari starlight-image-zoom.
+import { Image } from 'astro:assets';
+import { Zoom } from 'starlight-image-zoom/components';
+import type { ImageMetadata } from 'astro';
+interface Props { items: { src: ImageMetadata; alt: string; caption: string; href?: string }[] }
+const { items } = Astro.props;
+---
+
+<div class="kz-gallery">
+	{items.map((i) => (
+		<figure>
+			<Zoom label={i.caption}><Image src={i.src} alt={i.alt} /></Zoom>
+			<figcaption>{i.href ? <a href={i.href}>{i.caption}</a> : i.caption}</figcaption>
+		</figure>
+	))}
+</div>
