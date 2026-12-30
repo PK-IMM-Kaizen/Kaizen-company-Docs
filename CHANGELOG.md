@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada dokumentasi ini dicatat di sini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [3.2.0] — 2026-12-30
+
+### Diubah
+
+- Log aktivitas disesuaikan dengan Audit Logging Fase 1 dan 2 di aplikasi (merge `6fa703e`): log pengelolaan akun dan login, akses baca per role, sifat append-only, retensi 12 bulan, hash IP, dan endpoint ekspor CSV. Halaman: Database, ERD, API, Fitur, Fitur dashboard, Keamanan.
+
 ## [3.1.1] — 2026-12-30
 
 ### Dihapus

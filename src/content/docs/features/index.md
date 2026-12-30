@@ -43,7 +43,7 @@ Hak akses data ditegakkan oleh RLS di database. Proxy dan menu dashboard mengiku
 | Buka/tutup pendaftaran DAD (`is_dad_open`) | baca | ubah, dengan syarat yang sama seperti baris di atas | ubah |
 | Pengaturan web (`web_settings`) | baca | baca | baca, tulis |
 | Akun pengurus | – | hanya baris profil sendiri | kelola lewat `/api/users` |
-| Log aktivitas | – | baca, tambah | baca, tambah |
+| Log aktivitas | – | baca dan tambah log konten | baca semua log, ekspor CSV |
 
 Menu khusus Super Admin: Profil Organisasi, Pengguna & Akses, Pengaturan Web. Admin yang membuka alamatnya dialihkan ke Dashboard.
 

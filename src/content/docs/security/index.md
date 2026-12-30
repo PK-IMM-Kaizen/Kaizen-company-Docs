@@ -45,6 +45,7 @@ Pendaftaran akun publik di Supabase Auth harus **dimatikan**. Akun pengurus dibu
 - Bucket konten publik hanya menerima file gambar dengan ukuran terbatas. SVG tidak diizinkan.
 - Nama objek file DAD acak dan tidak memuat data pendaftar.
 - Identitas pelaku di log aktivitas diisi database dari sesi login, bukan dari browser.
+- Log aktivitas append-only. Log pengelolaan akun dan login hanya ditulis server dan hanya dibaca Super Admin. Log tidak menyimpan IP atau user-agent mentah: IP disimpan sebagai hash HMAC, perangkat sebagai `Browser/OS`.
 
 ## 5. Panduan mengubah database
 
