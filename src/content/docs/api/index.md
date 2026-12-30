@@ -52,7 +52,7 @@ Request:
 | Terlalu banyak permintaan dalam waktu singkat | `429` | header `Retry-After` |
 | Origin lain | `403` | `{ "error": "Permintaan tidak diizinkan." }` |
 
-Setiap percobaan (berhasil, gagal, diblokir) dicatat di `system_logs` oleh server. Kata sandi tidak pernah dicatat.
+Setiap percobaan (berhasil, gagal, diblokir) dicatat di `system_logs` oleh server dengan modul `Autentikasi`. Kata sandi tidak pernah dicatat. Sumber permintaan disimpan sebagai hash IP (`ip_…`) dan ringkasan perangkat (`Browser/OS`), bukan IP atau user-agent mentah.
 
 ## 3. `/api/users` (Super Admin)
 
@@ -69,13 +69,19 @@ Validasi: email valid (maks. 254 karakter), kata sandi 8–72 karakter, role `ad
 
 `is_active` dihitung dari status ban di Supabase Auth.
 
+Setiap tindakan (berhasil, gagal, atau ditolak) dicatat di `system_logs` dengan modul `Pengguna & Akses`: `Akun Dibuat`, `Role Diubah`, `Kata Sandi Diganti`, dan `Akun Dihapus`. Kata sandi tidak pernah dicatat. Bila tindakan berhasil tetapi log gagal ditulis, response tetap berhasil dan berisi `warning` serta `request_id`.
+
 ## 4. `/api/users/status` (Super Admin)
 
 | Method | Body | Fungsi |
 |---|---|---|
 | `PATCH` | `{ id, is_active: true \| false }` | `false` = ban akun di Supabase Auth (tidak bisa login, sesi berjalan ditolak); `true` = aktifkan kembali |
 
-Tidak bisa menonaktifkan akun sendiri. `profiles.is_active` ikut diperbarui sebagai cermin.
+Tidak bisa menonaktifkan akun sendiri. `profiles.is_active` ikut diperbarui sebagai cermin. Tindakan dicatat sebagai `Akun Dinonaktifkan` atau `Akun Diaktifkan` dengan aturan log yang sama seperti §3.
+
+## 4a. `GET /api/system-logs/export` (Super Admin)
+
+Query `?bulan=YYYY-MM`. Mengunduh log aktivitas satu bulan sebagai CSV (UTF-8 dengan BOM) untuk arsip sebelum log melewati masa retensi 12 bulan. Sel yang diawali karakter formula diberi pengaman, dan IP atau user-agent mentah dari log lama disamarkan. Format bulan salah: `400`. Bukan Super Admin: `403`.
 
 ## 5. `POST /api/dad/register`
 

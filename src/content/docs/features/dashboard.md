@@ -26,6 +26,7 @@ Untuk pengurus dengan role **Admin** atau **Super Admin**. Semua isi **Terkonfir
 - Penghapusan selalu meminta konfirmasi. Data yang dihapus tidak bisa dikembalikan dari dashboard.
 - Menghapus **berita**, **produk Ekowir**, atau **pengurus** juga menghapus gambarnya di Storage (sejak PR #8, merge `c26d45a`). Hanya file di bucket modul itu yang dihapus; gambar statis dan tautan luar tidak disentuh. Bila penghapusan file gagal, baris tetap terhapus dan file tertinggal di Storage. **Terkonfirmasi** dari kode; belum diuji dengan akun dashboard di Production.
 - Setiap perubahan penting dicatat ke **log aktivitas** (`system_logs`). Nama dan email pelaku diisi database dari akun yang sedang login, bukan dari browser.
+- Log pengelolaan akun dan log login ditulis server dan hanya terlihat oleh Super Admin. Admin hanya melihat log konten. Log tidak bisa diubah atau dihapus, dan disimpan 12 bulan. **Terkonfirmasi** dari kode dan diuji dengan akun dashboard.
 
 ## 3. Modul untuk Admin dan Super Admin
 

@@ -66,6 +66,9 @@ erDiagram
 | `public.handle_new_user()` + trigger `on_auth_user_created` | membuat baris `profiles` saat akun Auth dibuat |
 | `private.guard_profile_role()` + trigger `guard_profile_role` | mencegah akun memberi role dashboard kepada dirinya sendiri |
 | `private.system_logs_set_actor()` + trigger `system_logs_set_actor` | mengisi `admin_name` dan `user_email` di log dari sesi login |
+| `private.is_server_audit_log()` | menandai log pengelolaan akun (modul Pengguna & Akses) dan log login (modul Autentikasi) yang hanya boleh ditulis server |
+| trigger `system_logs_append_only` dan `system_logs_no_truncate` | log tidak bisa diubah, dihapus, atau dikosongkan; pengecualian hanya untuk pembersihan retensi |
+| `private.purge_expired_system_logs()` | menghapus log berumur lebih dari 12 bulan; tidak bisa dipanggil dari API |
 
 Semua fungsi di atas memakai `SECURITY DEFINER` dengan `search_path` kosong. Panduan menulis fungsi baru: [07 Keamanan §5](/security/#5-panduan-mengubah-database).
 
@@ -81,7 +84,7 @@ Ringkasan per peran ada di [04 Fitur §3](/features/#3-matriks-hak-akses). Pola 
 | Publik kirim, admin baca dan kelola | `aspirations` |
 | Hanya pengelola DAD | `dad_registrations` (tidak ada insert dari browser) |
 | Hanya baris sendiri | `profiles` (baca); perubahan role lewat server |
-| Admin baca dan tambah | `system_logs` |
+| Superadmin baca semua log; Admin baca dan tambah log konten saja | `system_logs` (log akun dan login hanya ditulis server, tidak bisa diubah atau dihapus) |
 
 Untuk fungsi baru di schema `public`, `private`, dan `storage` milik `postgres`, hak EXECUTE **tidak lagi diberikan otomatis** ke `anon`/`authenticated`. Setiap fungsi baru wajib diberi `GRANT EXECUTE` secara eksplisit ke role yang membutuhkannya.
 
@@ -117,5 +120,6 @@ Migrasi **tidak** dijalankan otomatis oleh deployment. Setiap migrasi diterapkan
 | `20261228000400_revoke_excess_table_grants` | cabut hak tabel yang tidak dipakai API |
 | `20261228000500_site_settings_jsonb` | `site_settings.value` menjadi jsonb |
 | `20261229000100_db_hardening` | pelaku log dari sesi, default EXECUTE dicabut, batas bucket konten |
+| `20261230000100_audit_log_protection` | log akun dan login khusus server dan Super Admin, log append-only, retensi 12 bulan |
 
 Untuk beberapa migrasi, folder `supabase/rollback/` berisi SQL rollback.

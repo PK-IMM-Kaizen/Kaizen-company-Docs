@@ -283,9 +283,9 @@ Semua policy di bawah dibaca dari `pg_policies`. "authenticated" berarti penggun
 | `aspirations` | login | **publik** (formulir aspirasi) | login | login |
 | `dad_registrations` | login | tidak ada policy: hanya lewat server | login | login |
 | `profiles` | login | tidak ada policy | tidak ada policy | tidak ada policy |
-| `system_logs` | login | login | tidak ada policy | tidak ada policy |
+| `system_logs` | Super Admin: semua; Admin: log konten | login, kecuali log akun dan login | ditolak trigger | ditolak trigger |
 
-"Tidak ada policy" artinya operasi itu ditolak untuk anon dan authenticated. Pendaftaran DAD masuk lewat Route Handler `/api/dad/register` yang memakai service role. Log aktivitas tidak bisa diubah atau dihapus dari dashboard.
+"Tidak ada policy" artinya operasi itu ditolak untuk anon dan authenticated. Pendaftaran DAD masuk lewat Route Handler `/api/dad/register` yang memakai service role. Log aktivitas bersifat append-only: UPDATE, DELETE, dan TRUNCATE ditolak trigger, kecuali pembersihan retensi untuk log berumur lebih dari 12 bulan. Log akun dan login ditulis server memakai service role.
 
 ## 6. Storage
 
