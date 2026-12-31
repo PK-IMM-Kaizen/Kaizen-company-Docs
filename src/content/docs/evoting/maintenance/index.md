@@ -104,9 +104,9 @@ Perintah `pg_dump` untuk E-Voting ada di [`DEPLOYMENT_LAN.md`](https://github.co
 - Buat backup sebelum migrasi, setelah persiapan selesai, dan setelah pemilihan ditutup.
 - Simpan `VOTE_TOKEN_PEPPER` di tempat aman dan **terpisah** dari backup database. Tanpa nilai itu, token yang belum dipakai tidak berfungsi setelah pemulihan.
 - Memulihkan backup lama saat pemilihan berjalan menghapus suara yang masuk setelah backup, dan membuat token yang sudah terpakai bisa dipakai lagi. Jangan melakukannya tanpa keputusan panitia.
-- Backup database tidak memuat akun Auth dan file foto. Simpan salinan foto secara terpisah.
+- Backup database tidak memuat akun Auth dan file foto. Simpan salinan foto dan daftar email akun panel secara terpisah. Cara memulihkan akun `super_admin` ada di [`DEPLOYMENT_LAN.md` §9](https://github.com/PK-IMM-Kaizen/evoting-musykom/blob/main/DEPLOYMENT_LAN.md#9-backup-dan-pemulihan).
 - Uji pemulihan di Postgres lokal dengan `scripts/verify-backup.mjs`. Skrip memulihkan backup ke database sementara, mencetak jumlah data tanpa isinya, dan mencoba migrasi `0005` di salinan itu.
-- Backup memuat isi kotak suara. Batasi aksesnya dan jangan simpan di Git.
+- Backup memuat isi kotak suara. Batasi aksesnya dan jangan simpan di Git. Buat salinan terenkripsi di luar komputer server dengan `scripts/encrypt-backup.mjs`. Tanpa kata sandinya, salinan itu tidak bisa dibuka.
 
 ## 7. Pekerjaan rutin
 
