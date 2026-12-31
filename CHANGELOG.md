@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada dokumentasi ini dicatat di sini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [3.5.1] — 2026-12-31
+
+### Diperbaiki
+
+- **E-Voting**: aturan firewall server LAN tidak lagi meminta profil Wi-Fi Private.
+
 ## [3.5.0] — 2026-12-31
 
 ### Diubah
