@@ -52,7 +52,7 @@ import Checklist from '../../../../components/Checklist.astro';
    </TabItem>
    </Tabs>
 
-4. Terapkan empat migrasi ke database kosong ([Deployment §4](/evoting/deployment/#4-migrasi-database)).
+4. Terapkan lima migrasi ke database kosong ([Deployment §4](/evoting/deployment/#4-migrasi-database)).
 
 5. Buat akun `super_admin` pertama ([§4](#4-akun-pertama)).
 
@@ -73,7 +73,8 @@ Tanpa environment Supabase, aplikasi tetap bisa di-build dan halaman publik terb
 | `NEXT_PUBLIC_SUPABASE_URL` | server | Tidak | URL project Supabase |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | server | Tidak | Akses dibatasi RLS |
 | `SUPABASE_SERVICE_ROLE_KEY` | server dan skrip | **Ya** | Melewati RLS. Dibutuhkan untuk login panel, semua penulisan, dan bilik suara |
-| `VOTE_TOKEN_PEPPER` | server | **Ya** | Minimal 16 karakter. **Wajib diisi** sebelum token pertama dibuat |
+| `VOTE_TOKEN_PEPPER` | server | **Ya** | Minimal 16 karakter. **Wajib diisi**, bila tidak server menolak menyala |
+| `TRUST_PROXY_IP` | server | Tidak | Isi `1` hanya di belakang Caddy, supaya batas login dihitung per perangkat |
 | `NEXT_PUBLIC_APP_URL` | – | Tidak | Divalidasi `src/lib/env.ts`, tetapi belum dipakai fitur mana pun |
 
 Variabel berawalan `NEXT_PUBLIC_` ditanam saat build. Bila nilainya berubah, jalankan `npm run build` lagi.
@@ -108,22 +109,32 @@ Akun `election_admin` dan `auditor`: [Pemeliharaan §3](/evoting/maintenance/#3-
 | Perintah | Fungsi |
 |---|---|
 | `npm run dev` | server development |
-| `npm run dev:lan` | server development yang menerima koneksi jaringan lokal |
+| `npm run dev:lan` | server development untuk jaringan lokal lewat HTTP, hanya untuk data fiktif |
 | `npm run build` | build produksi |
-| `npm run start` / `npm run start:lan` | menjalankan hasil build / untuk jaringan lokal |
+| `npm start` | menjalankan hasil build di `127.0.0.1:3210` |
+| `npm run start:https` | Caddy, HTTPS untuk LAN ([Deployment](/evoting/deployment/)) |
+| `npm test` | tes otomatis |
 | `npm run typecheck` | cek tipe TypeScript |
 | `npm run lint` | ESLint |
 | `npm run format` / `npm run format:check` | merapikan / memeriksa format Prettier |
 
 ## 6. Testing
 
-**Belum ada automated test di `main`**, dan `package.json` tidak punya perintah `test`. Hasil pemeriksaan pada 31 Desember 2026:
+`npm test` menjalankan 60 tes. Tes database dan Server Action membutuhkan Postgres **lokal** lewat `TEST_DATABASE_URL`, dan menolak alamat selain localhost. Tanpa variabel itu, tes tersebut dilewati.
+
+```bash
+docker run --rm -d -p 5433:5432 -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17
+TEST_DATABASE_URL=postgres://postgres@127.0.0.1:5433/postgres npm test
+```
+
+Cakupannya: hak akses per role, suara ganda dan paralel, pembatalan transaksi, pembatasan percobaan, unggah foto, log audit, dan gangguan layanan. Lapisan HTTP Supabase memakai tiruan. Hasil pemeriksaan pada 31 Desember 2026:
 
 | Pemeriksaan | Hasil |
 |---|---|
 | `tsc --noEmit` | lulus |
-| `eslint .` | 0 error, 1 warning (`_prev` tidak dipakai di `actions.ts`) |
-| `next build` tanpa environment | lulus |
+| `npm test` | 60 lulus |
+| `eslint .` | lulus |
+| `next build` | lulus |
 | `prettier --check` pada `src` dan `scripts` | melaporkan 18 file di Windows. Penyebabnya **Belum terverifikasi** (bisa jadi akhir baris CRLF) |
 
 Sebelum meminta review, uji manual minimal:
@@ -148,7 +159,6 @@ Pakai data fiktif dan project Supabase non-Production. Jangan menguji di pemilih
 | `/api/health` menjawab `supabaseConfigured: true`, tetapi halaman kosong | Migrasi belum diterapkan, atau RLS menolak. Query halaman publik tidak menampilkan error database |
 | "SUPABASE_SERVICE_ROLE_KEY atau NEXT_PUBLIC_SUPABASE_URL belum dikonfigurasi" | Service role key kosong |
 | Semua token ditolak | `VOTE_TOKEN_PEPPER` berbeda dari saat token dibuat |
-| "Body exceeded 1 MB limit" di log server | Foto terlalu besar |
 
 Masalah operasional lain ada di [Pemeliharaan §1](/evoting/maintenance/#1-troubleshooting).
 
@@ -176,4 +186,4 @@ Masalah operasional lain ada di [Pemeliharaan §1](/evoting/maintenance/#1-troub
 
 </Steps>
 
-Pemeriksaan otomatis di Pull Request saat ini hanya CodeQL. Dependabot aktif untuk pembaruan dependency. Type check, lint, dan build belum dijalankan otomatis: **Perlu keputusan** ([Keputusan §2](/evoting/decisions/#2-yang-masih-perlu-diputuskan)).
+Pemeriksaan otomatis di Pull Request: type check, lint, tes, build, `npm audit`, dan CodeQL. Dependabot aktif untuk pembaruan dependency.

@@ -10,7 +10,7 @@ import Checklist from '../../../../components/Checklist.astro';
 Panduan ini untuk akun Panel Panlih dengan role `super_admin` atau `election_admin`. Di aplikasi saat ini, kedua role punya kemampuan yang sama di panel.
 
 <Aside title="Dasar penyusunan">
-Langkah di halaman ini dicoba pada aplikasi yang dijalankan lokal dengan data fiktif (`main` `fecb4ac`), kecuali unggah foto sampai tersimpan dan cetak ke printer.
+Langkah di halaman ini dicoba pada aplikasi yang dijalankan lokal dengan data fiktif (`main` `fecb4ac`), kecuali cetak ke printer. Gambar layar diambil sebelum pembaruan keamanan, jadi beberapa teks sedikit berbeda.
 </Aside>
 
 ## 1. Alur kerja singkat
@@ -47,9 +47,13 @@ Jadwal hanya **membatasi** kapan suara diterima. Panitia harus mengubah status s
 | Pesan | Arti |
 |---|---|
 | "Email atau kata sandi salah." | Periksa ketikan dan Caps Lock |
+| "Terlalu banyak percobaan masuk. Coba lagi dalam 15 menit." | Login gagal berulang kali. Tunggu, lalu coba lagi |
+| "Panel hanya dapat dibuka dari komputer panitia." | Perangkat ini tidak terdaftar sebagai komputer panitia |
 | "Kata sandi minimal 6 karakter." | Kata sandi yang diketik terlalu pendek |
 | "Akun Anda tidak memiliki hak akses ke Panel Panlih / Superadmin." | Akun belum punya role panel. Hubungi maintainer |
 | "Akses ditolak. Silakan masuk menggunakan akun Panlih atau Superadmin." | Halaman panel dibuka dengan akun tanpa role yang sesuai |
+
+Sesi berakhir setelah 12 jam tanpa aktivitas.
 
 Panel tidak punya menu untuk membuat akun atau mengganti kata sandi. Keduanya dikerjakan maintainer ([Pemeliharaan §3](/evoting/maintenance/#3-mengelola-akun-panel)).
 
@@ -93,9 +97,8 @@ Judul, slug, deskripsi, nama jabatan, dan batas pilihan **tidak bisa diubah** da
 
 - Kandidat **tidak bisa diubah atau dihapus** dari panel. Periksa ejaan nama sebelum menyimpan.
 - Nomor urut tidak boleh sama dalam satu jabatan.
-- **Kecilkan foto sampai di bawah 1 MB.** Formulir menulis batas 5 MB, tetapi permintaan yang lebih besar dari 1 MB ditolak server dan halaman menampilkan error ([Fitur §6](/evoting/features/#6-batasan-yang-perlu-diketahui)).
-- Format foto: JPG, PNG, atau WEBP.
-- Tambahkan semua kandidat **sebelum** status diubah ke Aktif. Aplikasi tidak mencegah penambahan kandidat saat pemungutan suara berjalan.
+- Foto maksimal **4 MB**, format JPG, PNG, atau WEBP. Server mengecilkannya ke maksimal 1024 piksel dan menghapus data lokasi dan kamera.
+- Tambahkan semua kandidat **sebelum** status diubah ke Aktif. Setelah suara pertama masuk, kandidat dan jabatan terkunci.
 
 ## 5. Membuat dan membagikan token
 
@@ -120,14 +123,14 @@ Kode token tidak bisa ditampilkan lagi setelah halaman ditutup atau dimuat ulang
 
 Cari token dari empat karakter terakhirnya (`••••-XXXX`), lalu klik **Cabut**. Token yang sudah terpakai tidak bisa dicabut, dan pencabutan tidak bisa dibatalkan.
 
-Tabel hanya memuat **100 token terbaru**. Angka Diterbitkan, Terpakai, dan Sisa di panel juga dihitung dari 100 baris itu. Untuk pemilihan dengan lebih dari 100 token, gunakan statistik di halaman hasil setelah pemilihan ditutup.
+Angka Diterbitkan, Terpakai, dan Sisa menghitung **semua** token. Tabel memuat 100 token terbaru. Bila jumlahnya lebih banyak, cari token dengan 4 karakter terakhirnya.
 
 ## 6. Menyiapkan bilik suara
 
 ![Halaman kelola pemilihan: tautan dan QR bilik suara dengan tombol Salin Link, Unduh QR, dan Cetak Poster QR, lalu pengaturan jadwal dan status](img/07-kelola.jpg)
 
 - **Salin Link**, **Unduh QR (PNG)**, dan **Cetak Poster QR** mengarah ke halaman verifikasi token.
-- Alamat di QR mengikuti **alamat yang sedang Anda pakai** untuk membuka panel. Bila panel dibuka lewat `localhost`, QR tidak berfungsi di perangkat lain. Buka panel lewat alamat yang bisa diakses pemilih, lalu cetak QR ([Deployment §2](/evoting/deployment/#2-menjalankan-lewat-wi-fi-atau-lan)).
+- Alamat di QR mengikuti **alamat yang sedang Anda pakai** untuk membuka panel. Bila panel dibuka lewat `localhost`, QR tidak berfungsi di perangkat lain. Buka panel lewat alamat HTTPS server, lalu cetak QR ([Deployment §2](/evoting/deployment/#2-menyiapkan-server-lan)).
 - Di bilik bersama, aktifkan **Layar Penuh**. Setelah suara terkirim, layar kembali ke halaman token secara otomatis.
 
 <Checklist id="evoting-sebelum-buka" title="Sebelum membuka pemilihan" items={[
@@ -157,7 +160,7 @@ Jangan mencoba memilih di pemilihan sungguhan. Suara uji coba tidak bisa dihapus
 |---|---|
 | Setelah Pemilihan Selesai | Setelah status menjadi **Selesai** atau **Arsip**. Lewatnya waktu selesai saja **belum** membuka hasil |
 | Live Quick Count | Selama pemilihan berjalan dan setelahnya, untuk semua orang |
-| Tertutup (Hanya Panitia) | Tidak terlihat oleh siapa pun di aplikasi, **termasuk panitia** |
+| Tertutup | Tidak terlihat oleh siapa pun di aplikasi, **termasuk panitia** |
 
 <Aside type="caution" title="Panitia melihat hasil di halaman yang sama dengan publik">
 Panel tidak punya halaman hasil sendiri. Selama hasil belum terbuka untuk publik, panitia juga melihat "Hasil Belum Dipublikasikan".
