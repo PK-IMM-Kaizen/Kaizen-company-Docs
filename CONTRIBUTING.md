@@ -1,6 +1,6 @@
 # Berkontribusi pada Dokumentasi
 
-Terima kasih ingin memperbaiki dokumentasi website PK IMM Kaizen.
+Terima kasih ingin memperbaiki dokumentasi website dan E-Voting PK IMM Kaizen.
 
 ## Prinsip
 
@@ -51,6 +51,7 @@ npm test           # unit test plugin portal
 Struktur isi:
 
 - `src/content/docs/<topik>/index.md` atau `.mdx`: satu halaman per topik. URL halaman sama dengan nama folder.
+- `src/content/docs/evoting/`: dokumentasi aplikasi E-Voting, dengan pembagian topik yang sama.
 - `src/content/docs/user-guide/img/`: tangkapan layar. Data pribadi wajib disamarkan, metadata EXIF dihapus.
 - `CHANGELOG.md` dan `CONTRIBUTING.md` di root adalah sumber tunggal. Halaman portalnya dibuat otomatis oleh `scripts/sync-root-docs.mjs`.
 - `src/components/`: komponen portal (breadcrumb, umpan balik, checklist, galeri, diagram).
@@ -81,6 +82,19 @@ Tautan antarhalaman memakai path portal, misalnya `[Database](/database/#7-migra
 | Endpoint baru atau perubahan response | [06 API](src/content/docs/api/index.md) |
 | Environment variable baru | [02 Memulai](src/content/docs/getting-started/index.mdx), [09 Deployment](src/content/docs/deployment/index.mdx) |
 | Prosedur build, test, atau deploy | [08 Pengembangan](src/content/docs/development/index.md), [09 Deployment](src/content/docs/deployment/index.mdx) |
+
+Untuk perubahan di [`evoting-musykom`](https://github.com/PK-IMM-Kaizen/evoting-musykom):
+
+| Perubahan di E-Voting | Dokumen |
+|---|---|
+| Halaman, status, validasi, atau batasan | [Fitur](src/content/docs/evoting/features/index.md), [Panduan Panitia](src/content/docs/evoting/admin-guide/index.mdx), [Panduan Pemilih](src/content/docs/evoting/user-guide/index.mdx) |
+| Tabel, policy, fungsi, trigger, migrasi | [Database](src/content/docs/evoting/database/index.mdx) |
+| Server Action, Route Handler, RPC | [API](src/content/docs/evoting/api/index.md) |
+| Token, hak akses, log audit | [Keamanan](src/content/docs/evoting/security/index.md) |
+| Environment variable, build, deploy | [Pengembangan](src/content/docs/evoting/development/index.mdx), [Deployment](src/content/docs/evoting/deployment/index.mdx) |
+| Setiap merge ke `main` | [Riwayat dan commit acuan](src/content/docs/evoting/decisions/index.md) |
+
+Tangkapan layar E-Voting wajib memakai data fiktif. Jangan memuat token, data pemilih, atau angka pemilihan nyata.
 
 ## Melaporkan masalah keamanan
 
