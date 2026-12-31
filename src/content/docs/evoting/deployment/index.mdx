@@ -54,13 +54,13 @@ Perintah lengkap ada di [`DEPLOYMENT_LAN.md`](https://github.com/PK-IMM-Kaizen/e
 
 5. Izinkan port 80 dan 443 di Windows Defender Firewall hanya untuk jaringan **Private** dan subnet lokal. Jangan membuka port 3210.
 
-6. Build, lalu nyalakan di dua terminal terpisah.
+6. Build, nyalakan di latar belakang, lalu periksa.
 
    ```bash
    npm ci
    npm run build
-   npm start              # aplikasi
-   npm run start:https    # Caddy
+   npm run server start   # aplikasi dan Caddy; juga stop, restart, status
+   npm run check:server   # environment, Supabase, port, alamat, sertifikat
    ```
 
 7. Pasang sertifikat ([§3](#3-sertifikat-https)), lalu jalankan verifikasi di [§6](#6-verifikasi).
@@ -160,13 +160,12 @@ Dokumen repository aplikasi mencatat satu pemilihan sudah diimpor. Kondisi datan
   '<code>/api/health</code> menjawab <code>supabaseConfigured: true</code>.',
   'Beranda menampilkan "Terhubung Database".',
   'Login panel berhasil, dan <code>/dashboard</code> tanpa login dialihkan ke <code>/login</code>.',
-  'Pemilihan uji coba bisa dibuat, dan token bisa dipakai tepat satu kali.',
+  'Di project staging, pemilihan uji coba bisa dibuat, dan token bisa dipakai tepat satu kali.',
   'Alamat HTTPS terbuka dari perangkat bilik tanpa peringatan sertifikat.',
   'Port 3210 <strong>tidak</strong> bisa dibuka dari perangkat lain.',
   '<code>/login</code> ditolak dari perangkat bilik dan terbuka dari komputer panitia.',
   'QR terbuka dari perangkat lain.',
   'Foto kandidat tampil.',
-  'Pemilihan uji coba sudah dihapus dari panel.',
 ]} />
 
 ## 7. Rollback

@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada dokumentasi ini dicatat di sini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [3.5.0] — 2026-12-31
+
+### Diubah
+
+- **E-Voting**: perintah kendali dan pemeriksaan server LAN, gladi di project staging, dan rujukan ke panduan serah terima kepengurusan.
+
 ## [3.4.0] — 2026-12-31
 
 ### Diubah
