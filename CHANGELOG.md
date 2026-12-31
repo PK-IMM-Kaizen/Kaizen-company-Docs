@@ -2,6 +2,17 @@
 
 Semua perubahan penting pada dokumentasi ini dicatat di sini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [3.3.0] — 2026-12-31
+
+### Ditambahkan
+
+- **Dokumentasi E-Voting**: kategori baru berisi 12 halaman tentang aplikasi pemungutan suara Musykom, disusun dari `main` `fecb4ac` di repository `evoting-musykom`. Isinya gambaran, panduan pemilih, panduan panitia, fitur, arsitektur, database, API, keamanan, pengembangan, deployment, pemeliharaan, serta keputusan dan riwayat.
+- Beranda, README, dan panduan kontribusi menautkan dokumentasi E-Voting.
+
+### Diubah
+
+- Portal: sidebar desktop otomatis bergeser ke halaman aktif bila posisinya di luar layar.
+
 ## [3.2.0] — 2026-12-30
 
 ### Diubah

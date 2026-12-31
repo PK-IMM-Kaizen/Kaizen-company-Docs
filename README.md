@@ -2,7 +2,11 @@
 
 Portal dokumentasi resmi untuk website dan dashboard Pimpinan Komisariat IMM Kaizen. Repository ini hanya berisi dokumentasi. Kode aplikasi ada di repository terpisah: [PK-IMM-Kaizen/Kaizen-company-App](https://github.com/PK-IMM-Kaizen/Kaizen-company-App).
 
+Portal ini juga memuat dokumentasi aplikasi **E-Voting** ([PK-IMM-Kaizen/evoting-musykom](https://github.com/PK-IMM-Kaizen/evoting-musykom)) di kategori tersendiri.
+
 > Kondisi yang didokumentasikan: branch `main` repository aplikasi pada commit `ab7cb8b` (30 Desember 2026) dan kondisi Production yang diperiksa read-only pada 29–30 Desember 2026. Lihat [CHANGELOG](CHANGELOG.md).
+>
+> E-Voting: branch `main` pada commit `fecb4ac` (29 Desember 2026), diperiksa dari kode dan uji lokal. Kondisi Production-nya belum diperiksa.
 
 ## Membaca dokumentasi
 
@@ -38,6 +42,23 @@ Dokumentasi berbentuk portal web (Astro Starlight) dengan pencarian, mode gelap/
 | Keputusan Proyek | pemilik proyek | [decisions](src/content/docs/decisions/index.md) |
 | Status Verifikasi | semua | [verification](src/content/docs/verification/index.md) |
 | Panduan Menulis | kontributor | [writing-guide](src/content/docs/writing-guide/index.mdx) |
+
+### E-Voting
+
+| Bagian | Untuk siapa | File |
+|---|---|---|
+| Gambaran E-Voting | semua | [evoting](src/content/docs/evoting/index.md) |
+| Panduan Pemilih | pemilih, publik | [evoting/user-guide](src/content/docs/evoting/user-guide/index.mdx) |
+| Panduan Panitia | Panlih, auditor | [evoting/admin-guide](src/content/docs/evoting/admin-guide/index.mdx) |
+| Fitur dan Aturan Bisnis | developer, Panlih | [evoting/features](src/content/docs/evoting/features/index.md) |
+| Arsitektur | developer | [evoting/architecture](src/content/docs/evoting/architecture/index.md) |
+| Database | developer | [evoting/database](src/content/docs/evoting/database/index.mdx) |
+| API dan Server Action | developer | [evoting/api](src/content/docs/evoting/api/index.md) |
+| Keamanan dan Integritas | developer, Panlih | [evoting/security](src/content/docs/evoting/security/index.md) |
+| Pengembangan | developer | [evoting/development](src/content/docs/evoting/development/index.mdx) |
+| Deployment | maintainer | [evoting/deployment](src/content/docs/evoting/deployment/index.mdx) |
+| Pemeliharaan | maintainer, Panlih | [evoting/maintenance](src/content/docs/evoting/maintenance/index.md) |
+| Keputusan dan Riwayat | pemilik proyek, developer | [evoting/decisions](src/content/docs/evoting/decisions/index.md) |
 
 Arti label **Terkonfirmasi**, **Belum terverifikasi**, **Direncanakan**, dan **Perlu keputusan**: [CONTRIBUTING](CONTRIBUTING.md#label-status).
 

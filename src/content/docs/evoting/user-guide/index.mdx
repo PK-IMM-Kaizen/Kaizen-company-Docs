@@ -1,0 +1,131 @@
+---
+title: "Panduan Pemilih E-Voting"
+description: "Cara memberikan suara dengan token, arti pesan sistem, serta cara melihat kandidat, hasil, dan arsip."
+related: [evoting, evoting/admin-guide, evoting/security]
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+import Gallery from '../../../../components/Gallery.astro';
+import img01 from './img/01-beranda.jpg';
+import img02 from './img/02-detail.jpg';
+import img03 from './img/03-visi-misi.jpg';
+import img08 from './img/08-token.jpg';
+import img09 from './img/09-pilih.jpg';
+import img10 from './img/10-konfirmasi.jpg';
+import img11 from './img/11-berhasil.jpg';
+import img12 from './img/12-hasil.jpg';
+import img13 from './img/13-arsip.jpg';
+import img14 from './img/14-hp.jpg';
+
+Panduan ini untuk pemilih dan siapa pun yang ingin melihat informasi pemilihan. Tidak perlu akun.
+
+<Aside title="Tentang tangkapan layar">
+Semua tangkapan layar berasal dari aplikasi (`main` `fecb4ac`) yang dijalankan lokal dengan **data fiktif** pada 31 Desember 2026. Nama kandidat, jadwal, dan angka suara bukan data pemilihan nyata.
+</Aside>
+
+## Sekilas tampilan
+
+<Gallery items={[
+  { src: img01, alt: 'Beranda Portal E-Voting: judul, tombol Lihat Pemilihan Aktif dan Arsip Pemilihan, serta panel Ringkasan Portal', caption: 'Beranda' },
+  { src: img02, alt: 'Detail pemilihan contoh: status Berlangsung, periode, jumlah jabatan, dan kartu kandidat bernomor', caption: 'Detail pemilihan' },
+  { src: img03, alt: 'Jendela Visi dan Misi Kandidat Contoh A di atas halaman detail pemilihan', caption: 'Visi dan misi' },
+  { src: img14, alt: 'Halaman verifikasi token di layar HP dengan tiga tahap di bagian atas', caption: 'Bilik suara di HP' },
+]} />
+
+## 1. Sebelum memilih
+
+- Dapatkan **satu token** dari panitia. Bentuknya 10 karakter, misalnya `XXXXX-XXXXX`.
+- Token tidak memakai karakter yang mirip satu sama lain: angka `0` dan `1`, serta huruf `I`, `L`, dan `O`.
+- Jangan memfoto atau membagikan token. Siapa pun yang memegangnya bisa memilih atas token itu.
+- Pelajari kandidat lebih dulu di halaman **Detail & Kandidat**. Tombol **Visi & Misi** tidak tersedia di dalam bilik suara.
+
+## 2. Memberikan suara
+
+<Steps>
+
+1. **Buka bilik suara.** Pindai QR dari panitia, buka tautannya, atau klik **Masuk Bilik Suara** di beranda.
+
+2. **Masukkan token**, lalu klik **Masuk ke Bilik Suara**. Huruf besar atau kecil, spasi, dan tanda hubung tidak berpengaruh.
+
+   ![Halaman Verifikasi Token dengan kolom Kode Token dan tombol Masuk ke Bilik Suara](img/08-token.jpg)
+
+3. **Pilih kandidat.** Klik kartu untuk memilih, dan klik lagi untuk membatalkan. Penghitung di kanan atas menampilkan jumlah pilihan, batas maksimal, dan minimalnya.
+
+   ![Halaman Pilih Kandidat: dua dari enam kartu kandidat tercentang, penghitung menunjukkan Terpilih 2 dari 3 dengan minimal 2](img/09-pilih.jpg)
+
+4. Klik **Tinjau & Konfirmasi Pilihan**. Periksa daftar pilihan Anda. Klik **Ubah Pilihan** bila ada yang salah.
+
+   ![Halaman Konfirmasi Pilihan Suara berisi daftar kandidat yang dipilih, tombol Ubah Pilihan, dan tombol Kirim Suara Final](img/10-konfirmasi.jpg)
+
+5. Klik **Kirim Suara Final**. Layar kembali ke halaman token dengan pesan berhasil, siap untuk pemilih berikutnya.
+
+   ![Halaman token dengan pesan hijau bahwa suara berhasil disimpan dan bilik suara siap untuk pemilih berikutnya](img/11-berhasil.jpg)
+
+</Steps>
+
+<Aside type="caution" title="Suara tidak bisa diubah">
+Setelah **Kirim Suara Final** berhasil, token hangus dan pilihan tidak bisa diganti atau dibatalkan. Aplikasi tidak memberikan tanda terima.
+</Aside>
+
+<Aside type="tip" title="Batal di tengah jalan">
+Token baru hangus setelah suara berhasil terkirim. Bila Anda berhenti sebelum itu, **muat ulang halaman** agar pilihan Anda hilang dari layar. Token masih bisa dipakai lagi.
+</Aside>
+
+Tombol **Layar Penuh** di kanan atas menyembunyikan tampilan browser. Tombol di sebelahnya mengganti mode terang atau gelap.
+
+## 3. Arti pesan di bilik suara
+
+| Pesan | Arti | Yang harus dilakukan |
+|---|---|---|
+| "Format token tidak valid." | Token yang diketik kurang dari 6 karakter | Periksa kembali kode Anda |
+| "Token tidak ditemukan untuk pemilihan ini." | Salah ketik, atau token untuk pemilihan lain | Periksa ketikan dan judul pemilihan, lalu hubungi panitia |
+| "Token ini telah dinonaktifkan oleh panitia." | Token dicabut | Minta token pengganti ke panitia |
+| "Token ini sudah pernah digunakan." | Suara dengan token ini sudah masuk | Hubungi panitia bila Anda merasa belum memilih |
+| "Pemilihan saat ini tidak aktif." | Status pemilihan bukan Aktif | Tunggu informasi panitia |
+| "Waktu pemilihan belum dimulai." / "Waktu pemilihan telah berakhir." | Di luar jadwal | Lihat periode di bawah judul pemilihan |
+| "Maksimal … kandidat dapat dipilih untuk jabatan ini." | Pilihan sudah mencapai batas | Batalkan satu pilihan sebelum memilih yang lain |
+| "Jabatan … membutuhkan … pilihan." | Jumlah pilihan belum sesuai | Tambah atau kurangi pilihan |
+| "Bilik Suara Belum / Tidak Dibuka" | Bilik tertutup karena status atau jadwal | Tunggu jadwal atau informasi panitia |
+
+Bila batas pilihannya satu kandidat, mengklik kandidat lain langsung mengganti pilihan sebelumnya.
+
+Jadwal diperiksa lagi saat suara dikirim. Suara yang dikirim setelah waktu selesai ditolak, walaupun Anda masuk bilik sebelum waktu itu.
+
+## 4. Melihat kandidat dan pengumuman
+
+- **Beranda** menampilkan pemilihan berstatus Berlangsung dan Terjadwal, serta pengumuman resmi bila ada.
+- **Detail & Kandidat** menampilkan jadwal, jabatan, aturan jumlah pilihan, dan kandidat.
+- Klik **Visi & Misi** di kartu kandidat. Tutup dengan tombol silang, tombol `Esc`, atau klik di luar jendela.
+
+Semua jam ditampilkan dalam WIB.
+
+## 5. Membaca hasil
+
+![Halaman hasil pemilihan contoh: statistik token di atas, lalu peringkat enam kandidat. Dua kandidat sama-sama memperoleh 6 suara, tetapi hanya satu yang berlabel Terpilih](img/12-hasil.jpg)
+
+| Bagian | Arti |
+|---|---|
+| Token Diterbitkan | Token yang dibuat, tidak termasuk yang dicabut |
+| Token Terpakai | Token yang sudah dipakai memilih |
+| Tingkat Partisipasi | Terpakai dibagi diterbitkan |
+| Total Suara Sah | Jumlah **pilihan**, bukan jumlah pemilih. Satu pemilih bisa memilih beberapa kandidat |
+| Persentase kandidat | Suara kandidat dibagi total pilihan di jabatan itu |
+| Label **Terpilih** | Diberikan otomatis kepada peringkat teratas sebanyak batas maksimal pilihan |
+
+<Aside type="caution" title="Label Terpilih bukan penetapan resmi">
+Aplikasi tidak menangani hasil seri. Bila suara sama, kandidat dengan nomor urut lebih kecil ditempatkan di atas. Pada contoh di gambar, dua kandidat sama-sama memperoleh 6 suara, tetapi hanya satu yang berlabel **Terpilih**. Penetapan resmi tetap mengikuti keputusan panitia.
+</Aside>
+
+Bila tertulis "Hasil Belum Dipublikasikan", panitia belum membuka hasilnya. Halaman hasil tidak memperbarui diri otomatis: muat ulang untuk melihat angka terbaru.
+
+## 6. Arsip pemilihan
+
+Menu **Arsip** menampilkan pemilihan yang sudah selesai atau diarsipkan. Pemilihan dari sistem lama berlabel **Arsip Historis • Read-Only**.
+
+![Halaman Riwayat dan Arsip Pemilihan dengan satu kartu pemilihan contoh berstatus Selesai](img/13-arsip.jpg)
+
+## 7. Apakah pilihan saya rahasia?
+
+Data suara tidak memuat token, nama, atau akun pemilih. Aplikasi juga tidak punya halaman untuk melihat pilihan per orang. Penjelasan lengkap dan batas jaminannya ada di [Keamanan dan Integritas §3](/evoting/security/#3-kerahasiaan-suara).
+
+Kerahasiaan juga bergantung pada keadaan di lapangan. Pastikan tidak ada orang yang melihat layar Anda saat memilih.

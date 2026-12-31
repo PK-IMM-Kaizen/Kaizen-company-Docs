@@ -1,0 +1,179 @@
+---
+title: "Pengembangan E-Voting"
+description: "Prasyarat, instalasi, environment, akun pertama, testing, debugging, dan alur kontribusi E-Voting."
+related: [evoting/architecture, evoting/deployment, evoting/maintenance]
+---
+
+import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import Checklist from '../../../../components/Checklist.astro';
+
+## 1. Prasyarat
+
+| Kebutuhan | Keterangan | Status |
+|---|---|---|
+| Node.js | Next.js 16.4 membutuhkan minimal 20.9. Diuji dengan 24.19. Repository tidak mengunci versi (`engines` tidak ada) | **Terkonfirmasi** |
+| npm | Repository memakai `package-lock.json` | **Terkonfirmasi** |
+| Project Supabase | Terpisah dari website. Gunakan project non-Production untuk development | **Terkonfirmasi** |
+| Docker | Hanya bila memakai Supabase lokal (`supabase/config.toml` tersedia) | **Belum terverifikasi** |
+
+## 2. Instalasi
+
+<Steps>
+
+1. Clone repository.
+
+   ```bash
+   git clone https://github.com/PK-IMM-Kaizen/evoting-musykom.git
+   cd evoting-musykom
+   ```
+
+2. Pasang dependency.
+
+   ```bash
+   npm ci
+   ```
+
+3. Salin contoh environment, lalu isi nilainya sesuai [§3](#3-environment-variable).
+
+   <Tabs syncKey="os">
+   <TabItem label="Bash">
+
+   ```bash
+   cp .env.example .env.local
+   ```
+
+   </TabItem>
+   <TabItem label="PowerShell">
+
+   ```powershell
+   Copy-Item .env.example .env.local
+   ```
+
+   </TabItem>
+   </Tabs>
+
+4. Terapkan empat migrasi ke database kosong ([Deployment §4](/evoting/deployment/#4-migrasi-database)).
+
+5. Buat akun `super_admin` pertama ([§4](#4-akun-pertama)).
+
+6. Jalankan aplikasi, lalu buka `http://localhost:3000`.
+
+   ```bash
+   npm run dev
+   ```
+
+</Steps>
+
+Tanpa environment Supabase, aplikasi tetap bisa di-build dan halaman publik terbuka dengan pesan "Supabase Belum Dikonfigurasi". Panel dialihkan ke `/login`. **Terkonfirmasi.**
+
+## 3. Environment variable
+
+| Variabel | Dipakai di | Rahasia? | Keterangan |
+|---|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | server | Tidak | URL project Supabase |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | server | Tidak | Akses dibatasi RLS |
+| `SUPABASE_SERVICE_ROLE_KEY` | server dan skrip | **Ya** | Melewati RLS. Dibutuhkan untuk login panel, semua penulisan, dan bilik suara |
+| `VOTE_TOKEN_PEPPER` | server | **Ya** | Minimal 16 karakter. **Wajib diisi** sebelum token pertama dibuat |
+| `NEXT_PUBLIC_APP_URL` | – | Tidak | Divalidasi `src/lib/env.ts`, tetapi belum dipakai fitur mana pun |
+
+Variabel berawalan `NEXT_PUBLIC_` ditanam saat build. Bila nilainya berubah, jalankan `npm run build` lagi.
+
+Membuat nilai acak untuk `VOTE_TOKEN_PEPPER`:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+<Aside type="danger" title="Jangan mengganti pepper saat pemilihan berjalan">
+Hash token dihitung dengan `VOTE_TOKEN_PEPPER`. Bila nilainya berubah, semua token yang sudah dibagikan ditolak. Gunakan nilai yang sama di semua server untuk database yang sama, dan simpan di tempat aman.
+</Aside>
+
+## 4. Akun pertama
+
+Aplikasi tidak punya halaman pendaftaran. Skrip berikut membuat akun Auth dan profil `super_admin`:
+
+```bash
+node scripts/create-superadmin.mjs nama@contoh.test "<kata sandi>" "Nama Lengkap"
+```
+
+- Kata sandi minimal 8 karakter.
+- Skrip membaca `.env.local`. Pastikan isinya mengarah ke project yang benar.
+- Bila email sudah terdaftar, skrip **mengganti kata sandinya** dan menjadikannya `super_admin`.
+- Kata sandi tersimpan di riwayat terminal. Hapus riwayatnya setelah selesai.
+
+Akun `election_admin` dan `auditor`: [Pemeliharaan §3](/evoting/maintenance/#3-mengelola-akun-panel).
+
+## 5. Perintah
+
+| Perintah | Fungsi |
+|---|---|
+| `npm run dev` | server development |
+| `npm run dev:lan` | server development yang menerima koneksi jaringan lokal |
+| `npm run build` | build produksi |
+| `npm run start` / `npm run start:lan` | menjalankan hasil build / untuk jaringan lokal |
+| `npm run typecheck` | cek tipe TypeScript |
+| `npm run lint` | ESLint |
+| `npm run format` / `npm run format:check` | merapikan / memeriksa format Prettier |
+
+## 6. Testing
+
+**Belum ada automated test di `main`**, dan `package.json` tidak punya perintah `test`. Hasil pemeriksaan pada 31 Desember 2026:
+
+| Pemeriksaan | Hasil |
+|---|---|
+| `tsc --noEmit` | lulus |
+| `eslint .` | 0 error, 1 warning (`_prev` tidak dipakai di `actions.ts`) |
+| `next build` tanpa environment | lulus |
+| `prettier --check` pada `src` dan `scripts` | melaporkan 18 file di Windows. Penyebabnya **Belum terverifikasi** (bisa jadi akhir baris CRLF) |
+
+Sebelum meminta review, uji manual minimal:
+
+<Checklist id="evoting-uji-manual" title="Uji manual" items={[
+  'Suara dengan token sah tersimpan, dan token yang sama ditolak setelahnya.',
+  'Token yang dicabut ditolak.',
+  'Pilihan kurang dari minimal atau lebih dari maksimal ditolak.',
+  'Bilik suara tertutup saat status bukan Aktif atau di luar jadwal.',
+  'Hasil mengikuti visibilitas: tertutup, setelah selesai, dan live.',
+  'Akun <code>auditor</code> tidak bisa mengubah data.',
+  'Halaman panel tanpa login dialihkan ke <code>/login</code>.',
+]} />
+
+Pakai data fiktif dan project Supabase non-Production. Jangan menguji di pemilihan sungguhan.
+
+## 7. Debugging
+
+| Gejala | Yang diperiksa |
+|---|---|
+| Beranda menampilkan "Supabase Belum Dikonfigurasi" | `.env.local` masih berisi nilai contoh, atau aplikasi belum di-build ulang |
+| `/api/health` menjawab `supabaseConfigured: true`, tetapi halaman kosong | Migrasi belum diterapkan, atau RLS menolak. Query halaman publik tidak menampilkan error database |
+| "SUPABASE_SERVICE_ROLE_KEY atau NEXT_PUBLIC_SUPABASE_URL belum dikonfigurasi" | Service role key kosong |
+| Semua token ditolak | `VOTE_TOKEN_PEPPER` berbeda dari saat token dibuat |
+| "Body exceeded 1 MB limit" di log server | Foto terlalu besar |
+
+Masalah operasional lain ada di [Pemeliharaan §1](/evoting/maintenance/#1-troubleshooting).
+
+## 8. Konvensi
+
+| Aspek | Konvensi |
+|---|---|
+| Bahasa | TypeScript `strict` dengan `noUncheckedIndexedAccess`. Teks UI dalam Bahasa Indonesia |
+| Pembacaan data | Server Component lewat client server, supaya RLS berlaku |
+| Penulisan data | Server Action dengan `requireRole()` dan log audit |
+| Aturan suara | Di `cast_vote()`, bukan hanya di UI |
+| Proxy | Next.js 16 memakai `src/proxy.ts`, bukan `middleware.ts` |
+| Format | Prettier, konfigurasi di `.prettierrc` |
+
+## 9. Kontribusi
+
+<Steps>
+
+1. Buat branch dari `main` (`fix/...`, `feat/...`, `docs/...`).
+2. Kerjakan perubahan, lalu jalankan `npm run typecheck`, `npm run lint`, dan `npm run build`.
+3. Untuk perubahan database, tambahkan file migrasi baru. Jangan mengubah file lama yang sudah diterapkan.
+4. Stage file satu per satu, lalu buat Pull Request ke `main`.
+5. Perbarui dokumentasi ini sesuai [Berkontribusi](/contributing/).
+6. Merge setelah disetujui pemilik proyek.
+
+</Steps>
+
+Pemeriksaan otomatis di Pull Request saat ini hanya CodeQL. Dependabot aktif untuk pembaruan dependency. Type check, lint, dan build belum dijalankan otomatis: **Perlu keputusan** ([Keputusan §2](/evoting/decisions/#2-yang-masih-perlu-diputuskan)).

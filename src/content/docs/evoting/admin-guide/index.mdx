@@ -1,0 +1,188 @@
+---
+title: "Panduan Panitia E-Voting"
+description: "Langkah kerja Panlih: login, membuat pemilihan, kandidat, token, QR bilik suara, menutup pemilihan, dan arsip."
+related: [evoting/features, evoting/maintenance, evoting/deployment]
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+import Checklist from '../../../../components/Checklist.astro';
+
+Panduan ini untuk akun Panel Panlih dengan role `super_admin` atau `election_admin`. Di aplikasi saat ini, kedua role punya kemampuan yang sama di panel.
+
+<Aside title="Dasar penyusunan">
+Langkah di halaman ini dicoba pada aplikasi yang dijalankan lokal dengan data fiktif (`main` `fecb4ac`), kecuali unggah foto sampai tersimpan dan cetak ke printer.
+</Aside>
+
+## 1. Alur kerja singkat
+
+```mermaid title="Alur kerja panitia"
+flowchart TD
+  A[Login] --> B[Buat pemilihan, status Terjadwal]
+  B --> C[Tambah semua kandidat]
+  C --> D[Buat token dan simpan kodenya]
+  D --> E[Cetak QR bilik suara]
+  E --> F[Ubah status ke Aktif]
+  F --> G[Pemungutan suara]
+  G --> H[Ubah status ke Selesai]
+  H --> I[Hasil terbuka sesuai pengaturan]
+  I --> J[Ubah status ke Arsip]
+```
+
+<Aside type="caution" title="Status tidak berubah sendiri">
+Jadwal hanya **membatasi** kapan suara diterima. Panitia harus mengubah status secara manual ke **Aktif** untuk membuka pemilihan, dan ke **Selesai** untuk menutupnya.
+</Aside>
+
+## 2. Masuk ke panel
+
+<Steps>
+
+1. Klik **Panel Panlih** di kanan atas, atau buka `/login`.
+2. Isi email dan kata sandi. Setelah berhasil, Dashboard terbuka.
+3. Klik **Keluar** setelah selesai, terutama di komputer bersama.
+
+</Steps>
+
+![Halaman Masuk Panel Panlih dengan kolom email dan kata sandi](img/04-login.jpg)
+
+| Pesan | Arti |
+|---|---|
+| "Email atau kata sandi salah." | Periksa ketikan dan Caps Lock |
+| "Kata sandi minimal 6 karakter." | Kata sandi yang diketik terlalu pendek |
+| "Akun Anda tidak memiliki hak akses ke Panel Panlih / Superadmin." | Akun belum punya role panel. Hubungi maintainer |
+| "Akses ditolak. Silakan masuk menggunakan akun Panlih atau Superadmin." | Halaman panel dibuka dengan akun tanpa role yang sesuai |
+
+Panel tidak punya menu untuk membuat akun atau mengganti kata sandi. Keduanya dikerjakan maintainer ([Pemeliharaan §3](/evoting/maintenance/#3-mengelola-akun-panel)).
+
+![Dashboard Panitia Pemilihan: empat kartu ringkasan jumlah pemilihan dan daftar dua pemilihan contoh dengan tombol Kelola dan Token](img/05-dashboard.jpg)
+
+## 3. Membuat pemilihan
+
+<Steps>
+
+1. Klik **Buat Pemilihan Baru**.
+2. Isi formulir sesuai tabel di bawah.
+3. Klik **Simpan & Lanjut Kelola Kandidat/Token**.
+
+</Steps>
+
+![Formulir Buat Pemilihan Baru: judul, slug, status awal, waktu mulai dan selesai, visibilitas hasil, deskripsi, dan jabatan pertama](img/06-buat-pemilihan.jpg)
+
+| Isian | Aturan |
+|---|---|
+| Judul Pemilihan | Minimal 3 karakter |
+| Slug URL | Opsional, dibuat dari judul bila kosong. Hanya huruf kecil, angka, dan tanda hubung. Tidak boleh sama dengan pemilihan lain |
+| Status Awal | **Draf** (tidak terlihat publik), **Terjadwal**, atau **Langsung Aktif** |
+| Waktu Mulai dan Selesai | WIB. Waktu selesai harus lebih akhir |
+| Visibilitas Hasil | Lihat [§7](#7-menutup-pemilihan-dan-membuka-hasil) |
+| Jabatan Pertama | Nama jabatan, minimal pilihan, dan maksimal pilihan |
+
+<Aside type="danger" title="Periksa sebelum menyimpan">
+Judul, slug, deskripsi, nama jabatan, dan batas pilihan **tidak bisa diubah** dari panel setelah disimpan. Panel juga hanya mendukung **satu jabatan** per pemilihan. Bila salah, hapus pemilihan dan buat lagi dengan **slug yang berbeda**: slug lama tetap terpakai walaupun pemilihannya sudah dihapus.
+</Aside>
+
+## 4. Menambah kandidat
+
+<Steps>
+
+1. Buka **Kelola & Token** pada pemilihan, lalu cari bagian **Jabatan & Kandidat**.
+2. Isi nomor urut dan nama. Nomor berikutnya terisi otomatis.
+3. Tambahkan foto, visi, dan misi bila ada.
+4. Klik **Tambah Kandidat**, lalu periksa kartunya.
+
+</Steps>
+
+- Kandidat **tidak bisa diubah atau dihapus** dari panel. Periksa ejaan nama sebelum menyimpan.
+- Nomor urut tidak boleh sama dalam satu jabatan.
+- **Kecilkan foto sampai di bawah 1 MB.** Formulir menulis batas 5 MB, tetapi permintaan yang lebih besar dari 1 MB ditolak server dan halaman menampilkan error ([Fitur §6](/evoting/features/#6-batasan-yang-perlu-diketahui)).
+- Format foto: JPG, PNG, atau WEBP.
+- Tambahkan semua kandidat **sebelum** status diubah ke Aktif. Aplikasi tidak mencegah penambahan kandidat saat pemungutan suara berjalan.
+
+## 5. Membuat dan membagikan token
+
+<Steps>
+
+1. Di bagian **Token Pemilih Sekali Pakai**, isi jumlah token (1–500 per batch).
+2. Klik **Generate Batch Token**.
+3. **Langsung simpan atau cetak** kode yang muncul.
+4. Bagikan satu token kepada satu pemilih yang berhak.
+
+</Steps>
+
+<Aside type="danger" title="Kode hanya muncul satu kali">
+Kode token tidak bisa ditampilkan lagi setelah halaman ditutup atau dimuat ulang. Database hanya menyimpan hash dan empat karakter terakhirnya. Bila kode hilang, cabut token itu dan buat yang baru.
+</Aside>
+
+- **Cetak Kupon** membuka cetak browser untuk halaman tersebut. Belum ada tata letak kupon khusus, jadi periksa pratinjau cetaknya.
+- Aplikasi tidak mencatat siapa menerima token yang mana. Pastikan satu orang hanya menerima satu token.
+- Bila panitia membuat daftar pembagian token sendiri, simpan secara tertutup dan jangan mencatat kode lengkapnya di samping nama pemilih.
+
+### Mencabut token
+
+Cari token dari empat karakter terakhirnya (`••••-XXXX`), lalu klik **Cabut**. Token yang sudah terpakai tidak bisa dicabut, dan pencabutan tidak bisa dibatalkan.
+
+Tabel hanya memuat **100 token terbaru**. Angka Diterbitkan, Terpakai, dan Sisa di panel juga dihitung dari 100 baris itu. Untuk pemilihan dengan lebih dari 100 token, gunakan statistik di halaman hasil setelah pemilihan ditutup.
+
+## 6. Menyiapkan bilik suara
+
+![Halaman kelola pemilihan: tautan dan QR bilik suara dengan tombol Salin Link, Unduh QR, dan Cetak Poster QR, lalu pengaturan jadwal dan status](img/07-kelola.jpg)
+
+- **Salin Link**, **Unduh QR (PNG)**, dan **Cetak Poster QR** mengarah ke halaman verifikasi token.
+- Alamat di QR mengikuti **alamat yang sedang Anda pakai** untuk membuka panel. Bila panel dibuka lewat `localhost`, QR tidak berfungsi di perangkat lain. Buka panel lewat alamat yang bisa diakses pemilih, lalu cetak QR ([Deployment §2](/evoting/deployment/#2-menjalankan-lewat-wi-fi-atau-lan)).
+- Di bilik bersama, aktifkan **Layar Penuh**. Setelah suara terkirim, layar kembali ke halaman token secara otomatis.
+
+<Checklist id="evoting-sebelum-buka" title="Sebelum membuka pemilihan" items={[
+  'Nama, nomor urut, dan foto semua kandidat sudah benar.',
+  'Batas minimal dan maksimal pilihan sesuai tata tertib.',
+  'Jumlah kandidat tidak kurang dari minimal pilihan.',
+  'Waktu mulai dan selesai sudah benar (WIB).',
+  'Visibilitas hasil sesuai keputusan panitia.',
+  'Token sudah dicetak dan disimpan dengan aman.',
+  'QR sudah dicoba dari perangkat yang akan dipakai pemilih.',
+  'Alur memilih sudah dicoba di pemilihan <strong>terpisah</strong> khusus uji coba.',
+]} />
+
+Jangan mencoba memilih di pemilihan sungguhan. Suara uji coba tidak bisa dihapus dari panel.
+
+## 7. Menutup pemilihan dan membuka hasil
+
+<Steps>
+
+1. Buka **Pengaturan Jadwal & Status Pemilihan**.
+2. Ubah status ke **Selesai (Ditutup)**, lalu klik **Simpan Jadwal & Status**.
+3. Periksa halaman `/results/[slug]`.
+
+</Steps>
+
+| Visibilitas | Kapan hasil terlihat |
+|---|---|
+| Setelah Pemilihan Selesai | Setelah status menjadi **Selesai** atau **Arsip**. Lewatnya waktu selesai saja **belum** membuka hasil |
+| Live Quick Count | Selama pemilihan berjalan dan setelahnya, untuk semua orang |
+| Tertutup (Hanya Panitia) | Tidak terlihat oleh siapa pun di aplikasi, **termasuk panitia** |
+
+<Aside type="caution" title="Panitia melihat hasil di halaman yang sama dengan publik">
+Panel tidak punya halaman hasil sendiri. Selama hasil belum terbuka untuk publik, panitia juga melihat "Hasil Belum Dipublikasikan".
+</Aside>
+
+## 8. Mengarsipkan dan menghapus
+
+- **Arsip (Read-Only)** mengunci jadwal dan status, serta menghilangkan form kandidat dan token. Pemilihan **tidak bisa dibuka lagi** dari panel. Pastikan visibilitas hasil sudah benar sebelum mengarsipkan.
+- **Hapus Pemilihan** menyembunyikan pemilihan dari panel dan publik. Data tetap ada di database, tetapi panel tidak punya tombol pemulihan.
+- Tombol hapus tetap tersedia untuk pemilihan yang sudah punya suara atau sudah diarsipkan. Baca judulnya sebelum menekan **Ya, Hapus**.
+- Arsip historis dari sistem lama tidak bisa diubah atau dihapus.
+
+<Checklist id="evoting-setelah-tutup" title="Setelah pemungutan suara" items={[
+  'Status sudah diubah ke Selesai.',
+  'Halaman hasil sudah diperiksa dan dicocokkan dengan jumlah pemilih yang hadir.',
+  'Hasil seri di batas kuota sudah diputuskan sesuai tata tertib.',
+  'Berita acara dibuat di luar aplikasi (belum ada fitur ekspor).',
+  'Token sisa dan salinan kode sudah dimusnahkan.',
+  'Pemilihan diarsipkan setelah hasil disahkan.',
+]} />
+
+## 9. Peran Auditor
+
+Akun `auditor` bisa membuka Dashboard dan halaman kelola setiap pemilihan. Semua form perubahan dinonaktifkan atau disembunyikan.
+
+Auditor melihat status token dan empat karakter terakhirnya, bukan kode lengkap. Log audit belum bisa dibaca dari panel (**Direncanakan**).
+
+Pada halaman kelola, auditor melihat pesan "Pemilihan berstatus arsip bersifat read-only" walaupun pemilihannya belum diarsipkan. Pesan itu dipakai untuk semua tampilan baca-saja.

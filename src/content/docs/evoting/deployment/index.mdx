@@ -1,0 +1,146 @@
+---
+title: "Deployment E-Voting"
+description: "Menjalankan E-Voting lewat LAN atau Vercel, menerapkan migrasi, impor arsip historis, verifikasi, dan rollback."
+related: [evoting/development, evoting/maintenance, evoting/database]
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+import Checklist from '../../../../components/Checklist.astro';
+
+## 1. Pilihan deployment
+
+| | LAN | Vercel |
+|---|---|---|
+| Cocok untuk | bilik suara di satu lokasi | pemilih dari mana saja |
+| Alamat | `http://<IP komputer>:3000` | domain HTTPS |
+| Enkripsi ke browser | tidak ada (HTTP) | HTTPS |
+| Butuh internet | ya, di komputer panitia (untuk Supabase) | ya |
+| Dukungan di repository | `npm run start:lan` | `vercel.json` (framework Next.js, region `sin1`) |
+| Status | **Terkonfirmasi** perintahnya ada; uji banyak perangkat **Belum terverifikasi** | Deployment aktif **Belum terverifikasi** |
+
+## 2. Menjalankan lewat Wi-Fi atau LAN
+
+<Steps>
+
+1. Isi `.env.local` ([Pengembangan §3](/evoting/development/#3-environment-variable)).
+
+2. Build dan jalankan. Pakai mode produksi untuk pemungutan suara, bukan `dev:lan`.
+
+   ```bash
+   npm run build
+   npm run start:lan
+   ```
+
+3. Cari alamat IP komputer. Di Windows, jalankan `ipconfig` dan lihat **IPv4 Address** pada adapter Wi-Fi.
+
+4. Izinkan Node.js atau port `3000` di Windows Defender Firewall untuk jaringan **Private**.
+
+5. Di komputer panitia, buka panel lewat `http://<IP komputer>:3000`, **bukan** `localhost`. QR mengikuti alamat yang sedang dibuka.
+
+6. Pindai QR dari perangkat pemilih untuk memastikan alamatnya bisa dibuka.
+
+</Steps>
+
+<Aside type="caution" title="Jaringan LAN tidak terenkripsi">
+Mode ini memakai HTTP, sehingga token dan pilihan terkirim tanpa enkripsi di jaringan lokal. Pakai Wi-Fi khusus pemilihan dengan kata sandi, jangan Wi-Fi umum. Bila memungkinkan, gunakan deployment HTTPS.
+</Aside>
+
+- Pastikan IP komputer tidak berubah selama acara. Bila berubah, cetak ulang QR.
+- Matikan mode tidur komputer panitia dan siapkan internet cadangan.
+- Tombol **Salin Link** bisa tidak bereaksi lewat alamat IP, karena browser membatasi akses clipboard pada halaman tanpa HTTPS. Salin alamatnya secara manual.
+- `SETUP.md` di repository aplikasi menyebut deteksi IP LAN otomatis. Fitur itu **tidak ada** di kode `main`.
+
+## 3. Menjalankan di Vercel
+
+<Steps>
+
+1. Hubungkan repository ke project Vercel yang terpisah dari website.
+2. Isi environment di tabel berikut.
+3. Terapkan migrasi database sebelum deployment pertama ([§4](#4-migrasi-database)).
+4. Deploy, lalu jalankan verifikasi di [§6](#6-verifikasi).
+
+</Steps>
+
+| Variabel | Production | Preview |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | wajib | project non-Production |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | wajib | project non-Production |
+| `SUPABASE_SERVICE_ROLE_KEY` | wajib | **jangan** memakai key Production |
+| `VOTE_TOKEN_PEPPER` | wajib | nilai terpisah dari Production |
+| `NEXT_PUBLIC_APP_URL` | opsional (belum dipakai) | opsional |
+
+Langkah ini disusun dari konfigurasi repository dan belum dijalankan untuk dokumentasi ini.
+
+## 4. Migrasi database
+
+<Aside type="danger" title="Butuh persetujuan">
+Jangan menjalankan migrasi pada database yang berisi pemilihan tanpa persetujuan pemilik proyek dan backup. Tidak ada file rollback.
+</Aside>
+
+<Steps>
+
+1. Pastikan project Supabase yang terbuka benar, dan databasenya kosong untuk pemasangan pertama.
+
+2. Jalankan file satu per satu di Supabase SQL Editor, sesuai urutan:
+
+   ```text
+   supabase/migrations/0001_core_schema.sql
+   supabase/migrations/0002_rls_and_immutability.sql
+   supabase/migrations/0003_storage_buckets.sql
+   supabase/migrations/0004_voting_tokens_and_rpc.sql
+   ```
+
+3. Bila muncul error, berhenti dan periksa penyebabnya. Jangan langsung menjalankan ulang.
+
+4. Verifikasi hasilnya dengan query baca saja. Hasilnya harus 10 tabel, semuanya dengan `rowsecurity` bernilai `true`.
+
+   ```sql
+   select tablename, rowsecurity
+   from pg_tables
+   where schemaname = 'public'
+   order by tablename;
+   ```
+
+</Steps>
+
+Matikan pendaftaran akun publik di pengaturan Supabase Auth. Aplikasi tidak membutuhkannya.
+
+## 5. Impor arsip historis
+
+`scripts/import-legacy-archive.mjs` memasukkan satu pemilihan dari sistem lama. Pekerjaan ini dilakukan sekali oleh maintainer.
+
+```bash
+node scripts/import-legacy-archive.mjs --dry-run   # periksa file, tidak menulis apa pun
+node scripts/import-legacy-archive.mjs             # impor sungguhan
+```
+
+1. Skrip membaca JSON di `migration-staging/staging/` dan foto di `public/uploads/`. Kedua folder tidak ada di Git dan tidak boleh di-commit.
+2. Skrip berhenti bila manifest tidak berstatus `PASSED`, foto hilang, atau total suara tidak cocok.
+3. Foto diubah ke WebP dengan lebar maksimal 1024 px.
+4. Pemilihan disimpan sebagai `archived` dengan `is_legacy_archive = true`. Hasilnya masuk ke `archive_result_snapshots`. Token dan data pemilih tidak ikut diimpor.
+5. Bila `legacy_source_id` sudah ada, impor dilewati.
+
+<Aside type="caution">
+Impor tidak dibungkus satu transaksi. Bila gagal di tengah, data yang sudah masuk tetap tersimpan, dan impor berikutnya dilewati karena pemilihannya dianggap sudah ada. Trigger arsip juga menolak penghapusan baris itu. Lakukan di project uji lebih dulu.
+</Aside>
+
+Dokumen repository aplikasi mencatat satu pemilihan sudah diimpor. Kondisi datanya di Supabase **Belum terverifikasi**.
+
+## 6. Verifikasi
+
+<Checklist id="evoting-verifikasi-deploy" title="Setelah deployment" items={[
+  '<code>/api/health</code> menjawab <code>supabaseConfigured: true</code>.',
+  'Beranda menampilkan "Terhubung Database".',
+  'Login panel berhasil, dan <code>/dashboard</code> tanpa login dialihkan ke <code>/login</code>.',
+  'Pemilihan uji coba bisa dibuat, dan token bisa dipakai tepat satu kali.',
+  'QR terbuka dari perangkat lain.',
+  'Foto kandidat tampil.',
+  'Pemilihan uji coba sudah dihapus dari panel.',
+]} />
+
+## 7. Rollback
+
+- **Kode:** kembalikan deployment sebelumnya di Vercel, atau jalankan ulang build dari commit sebelumnya di mode LAN.
+- **Database:** rollback kode tidak mengembalikan data. Pulihkan dari backup dengan persetujuan pemilik proyek ([Backup & Recovery](/backup-recovery/)).
+- Hindari deployment saat pemungutan suara berlangsung.
+- Pastikan `VOTE_TOKEN_PEPPER` tidak berubah saat berpindah server atau deployment.

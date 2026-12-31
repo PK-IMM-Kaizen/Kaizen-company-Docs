@@ -13,6 +13,13 @@ const { hasSidebar } = Astro.locals.starlightRoute;
 <Default />
 
 <script>
+	// Sidebar lebih panjang dari layar: tampilkan item halaman aktif bila berada di luar pandangan.
+	const pane = document.getElementById('starlight__sidebar');
+	const current = pane?.querySelector('[aria-current="page"]')?.getBoundingClientRect();
+	if (pane && current?.height && (current.top < pane.getBoundingClientRect().top || current.bottom > innerHeight)) {
+		pane.scrollTop += current.top - innerHeight / 2;
+	}
+
 	// SocialIcons dirender dua kali (header dan menu HP), jadi semua salinan tombol disinkronkan.
 	const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-kz-sidebar-toggle]')];
 	const sync = () => {

@@ -65,6 +65,38 @@ export default defineConfig({
 				},
 				{ label: 'Operasional', items: ['development', 'deployment', 'maintenance', 'backup-recovery'] },
 				{ label: 'Tata Kelola', items: ['decisions', 'verification', 'changelog', 'contributing', 'writing-guide'] },
+				{
+					label: 'E-Voting',
+					items: [
+						{ label: 'Gambaran', slug: 'evoting' },
+						{
+							label: 'Panduan',
+							items: [
+								{ label: 'Pemilih dan publik', slug: 'evoting/user-guide' },
+								{ label: 'Panitia', slug: 'evoting/admin-guide' },
+							],
+						},
+						{ label: 'Fitur dan aturan bisnis', slug: 'evoting/features' },
+						{
+							label: 'Teknis',
+							items: [
+								{ label: 'Arsitektur', slug: 'evoting/architecture' },
+								{ label: 'Database', slug: 'evoting/database' },
+								{ label: 'API dan Server Action', slug: 'evoting/api' },
+								{ label: 'Keamanan dan integritas', slug: 'evoting/security' },
+							],
+						},
+						{
+							label: 'Operasional',
+							items: [
+								{ label: 'Pengembangan', slug: 'evoting/development' },
+								{ label: 'Deployment', slug: 'evoting/deployment' },
+								{ label: 'Pemeliharaan', slug: 'evoting/maintenance' },
+							],
+						},
+						{ label: 'Keputusan dan riwayat', slug: 'evoting/decisions' },
+					],
+				},
 			],
 		}),
 	],
