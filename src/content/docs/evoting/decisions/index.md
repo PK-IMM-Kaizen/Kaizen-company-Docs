@@ -17,6 +17,9 @@ Kode `PD-xx` berasal dari `ROADMAP.md` di repository aplikasi. Status di kolom k
 | Arsip sistem lama diimpor lewat file JSON yang divalidasi (PD-07) | Data sensitif lama tidak ikut terbawa | **Terkonfirmasi** (skripnya); hasil impor **Belum terverifikasi** |
 | Aturan suara ditegakkan di fungsi database | Satu transaksi, tidak bergantung pada browser | **Terkonfirmasi** |
 | Browser tidak mengakses Supabase langsung | Penulisan terpusat di server | **Terkonfirmasi** |
+| Deployment resmi di LAN organisasi dengan HTTPS, tidak dipublikasikan | Akses terbatas pada lokasi pemilihan, dan LAN sendiri tidak dianggap aman | **Terkonfirmasi** konfigurasinya |
+| Kandidat dan jabatan terkunci setelah suara pertama | Semua pemilih menerima surat suara yang sama | **Terkonfirmasi** |
+| Suara tidak dicatat per kejadian di log audit | Kerahasiaan pemilih didahulukan | **Terkonfirmasi** |
 | Palet mengikuti warna organisasi (PD-02) | Konsisten dengan identitas Kaizen | **Terkonfirmasi** di `globals.css` |
 
 ## 2. Yang masih perlu diputuskan
@@ -27,9 +30,9 @@ Kode `PD-xx` berasal dari `ROADMAP.md` di repository aplikasi. Status di kolom k
 | Kelola pengumuman dan halaman log audit (PD-06) | Role `auditor` sudah ada, halamannya belum | **Perlu keputusan** |
 | Aturan hasil seri | Aplikasi mengurutkan berdasarkan nomor urut | **Perlu keputusan** |
 | Hasil untuk panitia saat visibilitas Tertutup | Tidak bisa dilihat di aplikasi | **Perlu keputusan** |
-| Pembatasan perubahan setelah pemungutan suara dimulai | Penambahan kandidat, perubahan status, dan penghapusan tetap bisa dilakukan | **Perlu keputusan** |
-| Automated test dan CI | Hanya CodeQL | **Perlu keputusan** |
-| Cara deployment resmi: LAN atau Vercel | Repository mendukung keduanya | **Perlu keputusan** |
+| Membuka kembali atau menghapus pemilihan yang sudah berisi suara | Masih bisa dilakukan panitia selama belum diarsipkan | **Perlu keputusan** |
+| Perangkat bilik: milik organisasi atau HP pribadi | Menentukan jenis sertifikat HTTPS ([Deployment §3](/evoting/deployment/#3-sertifikat-https)) | **Perlu keputusan** |
+| Rotasi pepper token | Belum ada kebijakan. Rotasi membatalkan token yang belum dipakai | **Perlu keputusan** |
 | Uji beban dan tinjauan keamanan independen | Belum ada catatan pelaksanaan | **Perlu keputusan** |
 
 Keputusan tentang kelemahan keamanan yang belum diperbaiki tidak dicatat di portal publik ini.
@@ -48,6 +51,7 @@ Disusun dari riwayat Git `main`. Aplikasi belum memakai tag rilis; `package.json
 | 3 Des 2026 | `a08800c` | Perubahan alur pemilihan |
 | 3 Des 2026 | `c91ff96` | Dukungan menjalankan pemilihan dari komputer lokal |
 | 29 Des 2026 | `fecb4ac` | Token dibuat dengan `crypto.randomInt` (PR #1) |
+| 31 Des 2026 | PR #4 | Pengetatan keamanan, migrasi `0005`, HTTPS di LAN, batas foto 4 MB, statistik token, tes otomatis dan CI |
 
 Perubahan dokumentasi dicatat di [Changelog](/changelog/).
 
@@ -70,21 +74,22 @@ File `.md` di root repository aplikasi ditulis sebelum atau selama pengembangan.
 
 ## 5. Cara dokumentasi ini diverifikasi
 
-Pemeriksaan dilakukan 31 Desember 2026 pada `main` `fecb4ac`.
+Pemeriksaan dilakukan 31 Desember 2026 pada `main` setelah PR #4.
 
 | Cara | Cakupan |
 |---|---|
 | Membaca seluruh kode, migrasi, dan skrip | Semua halaman E-Voting |
-| Menjalankan empat migrasi di Postgres lokal kosong (PGlite) | Constraint, trigger, RLS per role, `cast_vote()`, `get_election_results()` |
+| Menjalankan lima migrasi di Postgres lokal, sebagai role non-superuser seperti di Supabase | Constraint, trigger, hak akses per role, pengiriman paralel, pemulihan backup |
+| Menjalankan alur lengkap lewat HTTPS dengan Caddy di satu komputer | Sertifikat, pembatasan panel, IP palsu dari klien, foto lewat server |
 | Menjalankan aplikasi dengan data fiktif dan tiruan lokal API Supabase | Login, buat pemilihan, token, alur memilih, hasil, arsip, tampilan auditor |
 | `tsc`, ESLint, dan `next build` | Kode aplikasi |
 
 **Belum terverifikasi:**
 
 - kondisi database, Storage, dan Auth di Supabase yang sebenarnya;
-- deployment Vercel dan pemakaian LAN dengan banyak perangkat;
+- pemakaian LAN dengan banyak perangkat dan firewall Windows;
 - unggah foto sampai tersimpan di Supabase Storage;
-- pengiriman serentak dalam jumlah besar;
+- beban nyata banyak pemilih lewat jaringan;
 - hasil cetak kupon dan poster QR.
 
 Tidak ada koneksi ke database atau layanan yang dipakai organisasi selama pemeriksaan. Arti label status: [Status Verifikasi](/verification/#2-arti-label).

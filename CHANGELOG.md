@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada dokumentasi ini dicatat di sini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [3.4.0] — 2026-12-31
+
+### Diubah
+
+- **E-Voting** disesuaikan dengan PR #4 di repository `evoting-musykom`: deployment LAN dengan HTTPS (menggantikan pilihan Vercel dan HTTP), migrasi `0005`, pembatasan percobaan, log audit, batas foto 4 MB, statistik token, tes otomatis, backup, dan troubleshooting.
+
 ## [3.3.0] — 2026-12-31
 
 ### Ditambahkan

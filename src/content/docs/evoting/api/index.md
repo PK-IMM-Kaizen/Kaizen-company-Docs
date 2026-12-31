@@ -4,7 +4,7 @@ description: "Route Handler, Server Action, fungsi RPC, validasi, response, dan 
 related: [evoting/architecture, evoting/features, evoting/security]
 ---
 
-Semua isi halaman ini **Terkonfirmasi** dari kode `main` (`fecb4ac`).
+Semua isi halaman ini **Terkonfirmasi** dari kode `main` setelah PR #4.
 
 E-Voting hanya punya **satu** endpoint HTTP, yaitu `/api/health`. Operasi lain berjalan lewat Server Action Next.js dan fungsi database. Rute `/api/vote` dan `/api/export` yang disebut di dokumen perencanaan **tidak ada**.
 
@@ -14,11 +14,12 @@ E-Voting hanya punya **satu** endpoint HTTP, yaitu `/api/health`. Operasi lain b
 |---|---|
 | Pemanggilan | Server Action dipanggil dari form dan komponen aplikasi, bukan sebagai API publik. ID action bisa berubah setiap build |
 | Asal permintaan | Next.js mencocokkan `Origin` dengan host aplikasi dan menolak yang berbeda. Tidak ada `allowedOrigins` tambahan |
-| Ukuran | Maksimal 1 MB per permintaan (bawaan Next.js) |
+| Ukuran | Maksimal 4,5 MB per permintaan. Foto maksimal 4 MB |
 | Autentikasi panel | Sesi Supabase di cookie |
 | Otorisasi panel | `requireRole()` membaca `profiles.role`. Bila tidak sesuai, pengguna dialihkan ke `/login` |
 | Autentikasi pemilih | Token, tanpa sesi. Token dikirim lagi saat suara dikirim |
-| Error | Dikembalikan sebagai teks di dalam hasil action, bukan kode status HTTP khusus |
+| Error | Dikembalikan sebagai teks di dalam hasil action, bukan kode status HTTP khusus. Detail database tidak ditampilkan |
+| Pembatasan | Login, token salah, dan operasi panel dihitung ([Keamanan §1](/evoting/security/#1-autentikasi)) |
 
 ## 2. `GET /api/health`
 
@@ -43,7 +44,7 @@ File: `src/app/(vote)/vote/[slug]/actions.ts`
 | Action | Parameter | Hasil |
 |---|---|---|
 | `verifyVoterTokenAction` | `electionId`, `rawToken` | `{ valid, error? }` |
-| `submitVoteAction` | `electionId`, `rawToken`, `selections` | `{ success, error? }` |
+| `submitVoteAction` | `electionId`, `rawToken`, `selections` | `{ success, error?, tokenUsed? }` |
 
 ```ts title="Bentuk selections"
 type Selections = {
@@ -73,7 +74,7 @@ File: `src/app/(admin)/admin/elections/actions.ts`. Semua action wajib role `sup
 | `updateElectionScheduleAction` | `status`, `result_visibility`, `starts_at`, `ends_at` | `{ success }` | `update_election_schedule` |
 | `addCandidateAction` | `candidate_number`, `name`, `vision?`, `mission?`, `photo?` | `{ success }` | `add_candidate` |
 | `generateTokensAction` | `count` (1–500) | `{ generatedTokens }` | `generate_voter_tokens` |
-| `revokeTokenAction` | ID token | – | `revoke_voter_token` |
+| `revokeTokenAction` | ID token | `{ error? }` | `revoke_voter_token` |
 | `deleteElectionAction` | – | alihkan ke `/dashboard` | `soft_delete_election` |
 
 | Pesan error | Penyebab |
@@ -83,16 +84,21 @@ File: `src/app/(admin)/admin/elections/actions.ts`. Semua action wajib role `sup
 | "Waktu selesai harus lebih akhir daripada waktu mulai." | Jadwal terbalik |
 | "Pemilihan berstatus arsip bersifat read-only dan tidak dapat diubah." | Pemilihan sudah diarsipkan |
 | "Nama kandidat dan nomor urut valid wajib diisi." | Nama kosong atau nomor kurang dari 1 |
-| "Ukuran foto maksimal 5 MB." | Hanya muncul bila batas permintaan server dinaikkan. Secara bawaan, foto di atas ±1 MB sudah gagal lebih dulu |
-| "Gagal mengunggah foto: …" | Ditolak Supabase Storage |
+| "Ukuran foto maksimal 4 MB." | Foto terlalu besar |
+| "File foto tidak valid. Gunakan JPG, PNG, atau WEBP." | Isi file bukan gambar yang didukung |
+| "Gagal mengunggah foto. Kandidat belum disimpan, coba lagi." | Ditolak Supabase Storage |
+| "Jabatan dan kandidat tidak dapat diubah karena sudah ada suara yang masuk." | Pemungutan suara sudah berjalan |
+| "Terlalu banyak operasi dalam waktu singkat. Coba lagi dalam 10 menit." | Batas operasi panel terlewati |
 | "Jumlah token per batch harus antara 1 hingga 500." | Jumlah tidak valid |
 | "Arsip historis tidak dapat dihapus." | Pemilihan impor dari sistem lama |
-| `duplicate key value violates unique constraint "elections_slug_key"` | Slug sudah dipakai. Pesan Postgres ditampilkan apa adanya |
-| `duplicate key value violates unique constraint "uq_candidates_position_number_active"` | Nomor urut sudah dipakai |
+| "Slug URL sudah dipakai pemilihan lain (termasuk yang sudah dihapus). Isi slug lain." | Slug sudah dipakai |
+| "Nomor urut sudah dipakai kandidat lain di jabatan ini." | Nomor urut sudah dipakai |
 
 ## 4. Fungsi database (RPC)
 
 ### 4.1 `cast_vote`
+
+Hanya bisa dipanggil service role.
 
 ```sql title="Contoh pemanggilan (nilai tiruan)"
 select public.cast_vote(
@@ -108,20 +114,21 @@ select public.cast_vote(
 Response berhasil:
 
 ```json
-{ "success": true, "recorded_at": "2026-12-31T10:53:00+00:00" }
+{ "success": true }
 ```
 
 | Error | Diuji lokal |
 |---|---|
-| "Pemilihan tidak ditemukan." | – |
+| "Pemilihan tidak ditemukan." | ya |
+| "Pemilihan ini belum memiliki jabatan." | ya |
 | "Pemilihan saat ini tidak berstatus aktif." | ya |
-| "Waktu pemilihan belum dimulai." / "Waktu pemilihan telah berakhir." | – |
+| "Waktu pemilihan belum dimulai." / "Waktu pemilihan telah berakhir." | ya |
 | "Token tidak valid untuk pemilihan ini." | ya |
 | "Token ini telah dinonaktifkan oleh panitia." | ya |
 | "Token ini sudah pernah digunakan untuk memilih." | ya |
 | "Format pilihan suara tidak valid." | – |
 | "Jumlah jabatan yang dipilih tidak sesuai." | – |
-| "Pilihan untuk salah satu jabatan tidak lengkap." | – |
+| "Pilihan untuk salah satu jabatan tidak lengkap." | ya |
 | "Terdapat duplikasi kandidat dalam satu jabatan." | ya |
 | "Jumlah pilihan kandidat tidak memenuhi batas jabatan." | ya |
 | "Terdapat kandidat yang tidak valid untuk jabatan ini." | ya |

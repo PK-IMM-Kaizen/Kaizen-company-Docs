@@ -4,7 +4,7 @@ description: "Peta halaman, hak akses, siklus status pemilihan, aturan validasi,
 related: [evoting/admin-guide, evoting/api, evoting/database]
 ---
 
-Semua isi halaman ini **Terkonfirmasi** dari kode `main` (`fecb4ac`), kecuali yang diberi label lain.
+Semua isi halaman ini **Terkonfirmasi** dari kode `main` setelah PR #4, kecuali yang diberi label lain.
 
 ## 1. Peta halaman
 
@@ -35,6 +35,7 @@ Halaman data dirender di server pada setiap permintaan (`force-dynamic`), tanpa 
 | Tambah kandidat | – | – | ya | ya |
 | Buat dan cabut token | – | – | ya | ya |
 | Hapus pemilihan (bukan arsip historis) | – | – | ya | ya |
+| Baca hash token | – | – | – | – |
 | Baca `audit_logs` lewat RLS | – | ya | – | ya |
 | Baca semua `profiles` lewat RLS | – | – | – | ya |
 | Baca baris `votes` langsung | – | – | – | – |
@@ -121,9 +122,11 @@ Bila satu aturan gagal, seluruh pengiriman dibatalkan dan token tetap bisa dipak
 | Slug unik | `UNIQUE` database, termasuk terhadap pemilihan yang sudah dihapus |
 | Nomor urut unik per jabatan | indeks unik database |
 | Token 1–500 per batch | Server Action |
-| Token terpakai tidak bisa dicabut | Server Action |
-| Jadwal dan status terkunci setelah Arsip | Server Action dan RLS |
-| Arsip historis tidak bisa diubah atau dihapus | Server Action, RLS, dan trigger |
+| Token terpakai tidak bisa dicabut, token dicabut tidak bisa dipulihkan | Server Action dan trigger |
+| Kandidat dan jabatan terkunci setelah suara pertama; visi, misi, dan foto masih bisa | trigger |
+| Foto maksimal 4 MB, isi file harus JPG, PNG, atau WEBP | Server Action |
+| Jadwal, status, kandidat, dan token terkunci setelah Arsip | Server Action dan trigger |
+| Arsip historis tidak bisa diubah atau dihapus | Server Action dan trigger |
 
 Input jadwal dibaca sebagai WIB (UTC+7), disimpan sebagai `timestamptz`, dan ditampilkan kembali dalam WIB.
 
@@ -137,12 +140,9 @@ Input jadwal dibaca sebagai WIB (UTC+7), disimpan sebagai `timestamptz`, dan dit
 
 | Batasan | Dampak | Cara mengatasi |
 |---|---|---|
-| Permintaan Server Action dibatasi 1 MB (bawaan Next.js), sedangkan form foto menulis 5 MB | Foto di atas ±1 MB gagal, halaman menampilkan error | Kecilkan foto sebelum diunggah |
-| Panel memuat 100 token terbaru, dan statistiknya dihitung dari baris itu | Angka di panel salah bila token lebih dari 100 | Gunakan statistik di halaman hasil |
 | Visibilitas `hidden` juga menutup hasil dari panitia | Tidak ada tempat melihat hasil di aplikasi | Ubah visibilitas setelah hasil boleh dibuka, sebelum mengarsipkan |
+| Tabel token memuat 100 baris terbaru | Token lama tidak langsung terlihat | Cari dengan 4 karakter terakhir. Statistik menghitung semua token |
 | Kandidat, jabatan, dan judul tidak bisa diubah dari panel | Salah ketik tidak bisa diperbaiki | Periksa sebelum menyimpan |
 | Panel hanya membuat satu jabatan | Pemilihan banyak jabatan belum bisa disiapkan dari panel, walaupun database dan bilik suara mendukungnya | Buat satu pemilihan per jabatan, masing-masing dengan token sendiri |
 | Mode Live tidak memperbarui halaman otomatis | Angka di layar bisa tertinggal | Muat ulang halaman |
 | Pemilihan yang dihapus tidak bisa dipulihkan dari panel | Perlu bantuan maintainer | Periksa judul sebelum menghapus |
-
-Batas 1 MB dan batas 100 token dibuktikan dengan menjalankan aplikasi secara lokal pada 31 Desember 2026.

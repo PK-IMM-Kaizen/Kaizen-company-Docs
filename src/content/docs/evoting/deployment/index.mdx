@@ -1,75 +1,90 @@
 ---
 title: "Deployment E-Voting"
-description: "Menjalankan E-Voting lewat LAN atau Vercel, menerapkan migrasi, impor arsip historis, verifikasi, dan rollback."
+description: "Menjalankan E-Voting di LAN organisasi dengan HTTPS, menerapkan migrasi, impor arsip historis, verifikasi, dan rollback."
 related: [evoting/development, evoting/maintenance, evoting/database]
 ---
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 import Checklist from '../../../../components/Checklist.astro';
 
-## 1. Pilihan deployment
+## 1. Arsitektur deployment
 
-| | LAN | Vercel |
-|---|---|---|
-| Cocok untuk | bilik suara di satu lokasi | pemilih dari mana saja |
-| Alamat | `http://<IP komputer>:3000` | domain HTTPS |
-| Enkripsi ke browser | tidak ada (HTTP) | HTTPS |
-| Butuh internet | ya, di komputer panitia (untuk Supabase) | ya |
-| Dukungan di repository | `npm run start:lan` | `vercel.json` (framework Next.js, region `sin1`) |
-| Status | **Terkonfirmasi** perintahnya ada; uji banyak perangkat **Belum terverifikasi** | Deployment aktif **Belum terverifikasi** |
+E-Voting berjalan di **satu komputer server milik organisasi** dan hanya dibuka dari jaringan lokal. Aplikasi tidak dipublikasikan ke internet: tidak ada port forwarding, tunnel, atau hosting publik.
 
-## 2. Menjalankan lewat Wi-Fi atau LAN
+```mermaid title="Deployment LAN"
+flowchart LR
+  subgraph LAN[Jaringan lokal]
+    H[Perangkat bilik] -->|HTTPS 443| C[Caddy]
+    A[Komputer panitia] -->|HTTPS 443| C
+    subgraph SRV[Server organisasi]
+      C -->|127.0.0.1:3210| N[Next.js]
+    end
+  end
+  N -->|HTTPS lewat internet| S[(Supabase)]
+```
+
+| Hal | Ketentuan |
+|---|---|
+| Alamat | nama lokal, contohnya `https://evoting.internal` |
+| Enkripsi ke browser | HTTPS lewat Caddy. HTTP hanya dialihkan ke HTTPS |
+| Aplikasi | mendengar di `127.0.0.1:3210`, tidak bisa dibuka langsung dari perangkat lain |
+| Internet di server | **wajib**, karena database dan Auth ada di Supabase |
+| Internet di perangkat bilik | tidak dibutuhkan; foto kandidat diambil lewat server |
+
+Status: alur lengkap lewat HTTPS **Terkonfirmasi** di satu komputer dengan data fiktif. Pemakaian dengan banyak perangkat, firewall Windows, dan project Supabase sungguhan **Belum terverifikasi**.
+
+## 2. Menyiapkan server LAN
+
+Perintah lengkap ada di [`DEPLOYMENT_LAN.md`](https://github.com/PK-IMM-Kaizen/evoting-musykom/blob/main/DEPLOYMENT_LAN.md) di repository aplikasi.
 
 <Steps>
 
-1. Isi `.env.local` ([Pengembangan §3](/evoting/development/#3-environment-variable)).
+1. Siapkan komputer khusus dengan disk terenkripsi, jam yang tersinkron, dan mode tidur dimatikan. Pasang Node.js 24 dan Caddy.
 
-2. Build dan jalankan. Pakai mode produksi untuk pemungutan suara, bukan `dev:lan`.
+2. Beri server alamat IP tetap di router, lalu arahkan nama lokal (contoh: `evoting.internal`) ke IP itu di DNS router.
 
-   ```bash
-   npm run build
-   npm run start:lan
+3. Isi `.env.local` ([Pengembangan §3](/evoting/development/#3-environment-variable)), termasuk `TRUST_PROXY_IP=1`.
+
+4. Isi `deploy/.env.caddy`:
+
+   ```text
+   EVOTING_HOST=evoting.internal
+   PANEL_IPS=<IP komputer panitia, dipisah spasi>
    ```
 
-3. Cari alamat IP komputer. Di Windows, jalankan `ipconfig` dan lihat **IPv4 Address** pada adapter Wi-Fi.
+5. Izinkan port 80 dan 443 di Windows Defender Firewall hanya untuk jaringan **Private** dan subnet lokal. Jangan membuka port 3210.
 
-4. Izinkan Node.js atau port `3000` di Windows Defender Firewall untuk jaringan **Private**.
+6. Build, lalu nyalakan di dua terminal terpisah.
 
-5. Di komputer panitia, buka panel lewat `http://<IP komputer>:3000`, **bukan** `localhost`. QR mengikuti alamat yang sedang dibuka.
+   ```bash
+   npm ci
+   npm run build
+   npm start              # aplikasi
+   npm run start:https    # Caddy
+   ```
 
-6. Pindai QR dari perangkat pemilih untuk memastikan alamatnya bisa dibuka.
+7. Pasang sertifikat ([§3](#3-sertifikat-https)), lalu jalankan verifikasi di [§6](#6-verifikasi).
 
 </Steps>
 
-<Aside type="caution" title="Jaringan LAN tidak terenkripsi">
-Mode ini memakai HTTP, sehingga token dan pilihan terkirim tanpa enkripsi di jaringan lokal. Pakai Wi-Fi khusus pemilihan dengan kata sandi, jangan Wi-Fi umum. Bila memungkinkan, gunakan deployment HTTPS.
+<Aside type="caution" title="LAN bukan pengganti pengamanan">
+Jaringan lokal tetap bisa disadap atau dimasuki orang lain. Gunakan Wi-Fi khusus pemilihan, selalu buka lewat HTTPS, dan jangan mengandalkan pembatasan IP saja. `PANEL_IPS` hanya lapisan tambahan di atas pemeriksaan role.
 </Aside>
 
-- Pastikan IP komputer tidak berubah selama acara. Bila berubah, cetak ulang QR.
-- Matikan mode tidur komputer panitia dan siapkan internet cadangan.
-- Tombol **Salin Link** bisa tidak bereaksi lewat alamat IP, karena browser membatasi akses clipboard pada halaman tanpa HTTPS. Salin alamatnya secara manual.
-- `SETUP.md` di repository aplikasi menyebut deteksi IP LAN otomatis. Fitur itu **tidak ada** di kode `main`.
+Untuk mematikan: ubah pemilihan ke **Selesai**, hentikan Caddy (`Ctrl+C`), lalu hentikan aplikasi. Suara tersimpan di Supabase.
 
-## 3. Menjalankan di Vercel
+## 3. Sertifikat HTTPS
 
-<Steps>
-
-1. Hubungkan repository ke project Vercel yang terpisah dari website.
-2. Isi environment di tabel berikut.
-3. Terapkan migrasi database sebelum deployment pertama ([§4](#4-migrasi-database)).
-4. Deploy, lalu jalankan verifikasi di [§6](#6-verifikasi).
-
-</Steps>
-
-| Variabel | Production | Preview |
+| | CA internal Caddy | Sertifikat publik untuk domain organisasi |
 |---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | wajib | project non-Production |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | wajib | project non-Production |
-| `SUPABASE_SERVICE_ROLE_KEY` | wajib | **jangan** memakai key Production |
-| `VOTE_TOKEN_PEPPER` | wajib | nilai terpisah dari Production |
-| `NEXT_PUBLIC_APP_URL` | opsional (belum dipakai) | opsional |
+| Cocok untuk | perangkat bilik milik organisasi | HP pribadi pemilih |
+| Di perangkat | root CA harus dipasang | tidak perlu memasang apa pun |
+| Kebutuhan | konfigurasi bawaan repository | domain dan validasi DNS |
+| Status | **Terkonfirmasi** di satu komputer | **Belum terverifikasi** |
 
-Langkah ini disusun dari konfigurasi repository dan belum dijalankan untuk dokumentasi ini.
+<Aside type="danger" title="Jaga kunci CA">
+Hanya `root.crt` yang boleh disalin ke perangkat bilik. Jangan pernah menyalin `root.key`: pemegangnya bisa memalsukan situs apa pun di perangkat yang memercayai CA itu. Jangan meminta pemilih memasang CA di HP pribadi atau mengabaikan peringatan sertifikat.
+</Aside>
 
 ## 4. Migrasi database
 
@@ -88,6 +103,7 @@ Jangan menjalankan migrasi pada database yang berisi pemilihan tanpa persetujuan
    supabase/migrations/0002_rls_and_immutability.sql
    supabase/migrations/0003_storage_buckets.sql
    supabase/migrations/0004_voting_tokens_and_rpc.sql
+   supabase/migrations/0005_security_hardening.sql
    ```
 
 3. Bila muncul error, berhenti dan periksa penyebabnya. Jangan langsung menjalankan ulang.
@@ -102,6 +118,16 @@ Jangan menjalankan migrasi pada database yang berisi pemilihan tanpa persetujuan
    ```
 
 </Steps>
+
+### Memperbarui database yang sudah berisi data ke 0005
+
+Aplikasi versi ini **tidak bisa login** tanpa migrasi `0005`. Aplikasi versi sebelumnya tetap berjalan setelah migrasi, jadi terapkan migrasi lebih dulu.
+
+1. Pastikan tidak ada pemilihan yang sedang aktif.
+2. Jalankan `supabase/checks/before_0005.sql` di SQL Editor. Skrip ini hanya membaca jumlah dan status.
+3. Buat backup dan uji pemulihannya ([Pemeliharaan §6](/evoting/maintenance/#6-backup)).
+4. Jalankan `0005_security_hardening.sql`. Isinya satu transaksi: bila gagal, tidak ada yang berubah. Baris yang sudah ada tidak diubah.
+5. Jalankan lagi skrip pemeriksaan. Jumlah token, suara, dan arsip harus sama.
 
 Matikan pendaftaran akun publik di pengaturan Supabase Auth. Aplikasi tidak membutuhkannya.
 
@@ -133,6 +159,9 @@ Dokumen repository aplikasi mencatat satu pemilihan sudah diimpor. Kondisi datan
   'Beranda menampilkan "Terhubung Database".',
   'Login panel berhasil, dan <code>/dashboard</code> tanpa login dialihkan ke <code>/login</code>.',
   'Pemilihan uji coba bisa dibuat, dan token bisa dipakai tepat satu kali.',
+  'Alamat HTTPS terbuka dari perangkat bilik tanpa peringatan sertifikat.',
+  'Port 3210 <strong>tidak</strong> bisa dibuka dari perangkat lain.',
+  '<code>/login</code> ditolak dari perangkat bilik dan terbuka dari komputer panitia.',
   'QR terbuka dari perangkat lain.',
   'Foto kandidat tampil.',
   'Pemilihan uji coba sudah dihapus dari panel.',
@@ -140,7 +169,7 @@ Dokumen repository aplikasi mencatat satu pemilihan sudah diimpor. Kondisi datan
 
 ## 7. Rollback
 
-- **Kode:** kembalikan deployment sebelumnya di Vercel, atau jalankan ulang build dari commit sebelumnya di mode LAN.
+- **Kode:** jalankan ulang build dari commit sebelumnya di server. Kode sebelum `0005` tetap berjalan di database yang sudah dimigrasi.
 - **Database:** rollback kode tidak mengembalikan data. Pulihkan dari backup dengan persetujuan pemilik proyek ([Backup & Recovery](/backup-recovery/)).
 - Hindari deployment saat pemungutan suara berlangsung.
-- Pastikan `VOTE_TOKEN_PEPPER` tidak berubah saat berpindah server atau deployment.
+- Pastikan `VOTE_TOKEN_PEPPER` tidak berubah saat berpindah server.

@@ -4,7 +4,7 @@ description: "Komponen Next.js dan Supabase, struktur repository, lapisan akses,
 related: [evoting/database, evoting/api, evoting/security]
 ---
 
-Semua isi halaman ini **Terkonfirmasi** dari kode `main` (`fecb4ac`), kecuali yang diberi label lain.
+Semua isi halaman ini **Terkonfirmasi** dari kode `main` setelah PR #4, kecuali yang diberi label lain.
 
 ## 1. Gambaran umum
 
@@ -16,7 +16,7 @@ Semua isi halaman ini **Terkonfirmasi** dari kode `main` (`fecb4ac`), kecuali ya
 | Backend data | Supabase: Auth, Postgres dengan RLS, Storage |
 | Client Supabase | `@supabase/ssr` dan `@supabase/supabase-js` |
 | QR code | `qrcode`, dibuat di browser |
-| Hosting | `vercel.json` menargetkan Vercel region `sin1`; aplikasi juga bisa dijalankan lewat LAN |
+| Hosting | Server di LAN organisasi, HTTPS lewat Caddy (`deploy/Caddyfile`) |
 
 Pola utama: **browser tidak memanggil Supabase**. Semua data dibaca Server Component dan ditulis lewat Server Action. Ini berbeda dari [website PK IMM Kaizen](/architecture/), yang dashboard-nya mengakses data langsung dari browser.
 
@@ -46,7 +46,7 @@ flowchart LR
   RSC -->|anon key dan sesi, dibatasi RLS| DB
   SA -->|service role| DB
   SA -->|unggah foto kandidat| ST
-  P -->|foto lewat URL publik| ST
+  NX -->|foto kandidat lewat /foto| ST
 ```
 
 ## 2. Struktur repository
@@ -72,10 +72,18 @@ src/
 │   ├── auth/guards.ts             # requireRole()
 │   ├── queries/archives.ts        # query halaman publik
 │   ├── security/tokens.ts         # buat, normalisasi, dan hash token
+│   ├── security/audit.ts          # log audit dengan daftar metadata yang diizinkan
+│   ├── security/errors.ts         # pesan aman untuk error database
+│   ├── security/photo.ts          # periksa dan tulis ulang foto
+│   ├── security/rateLimit.ts      # pembatasan percobaan
 │   ├── security/csv.ts            # sanitasi sel CSV (belum dipakai)
-│   └── supabase/                  # server.ts, admin.ts, client.ts (belum dipakai)
+│   ├── photoUrl.ts                # alamat foto lewat server
+│   └── supabase/                  # server.ts, admin.ts, cookies.ts
 └── types/database.ts
-supabase/migrations/               # 0001 sampai 0004
+deploy/Caddyfile                   # HTTPS di LAN
+supabase/migrations/               # 0001 sampai 0005
+supabase/checks/                   # pemeriksaan database, hanya membaca
+tests/                             # tes otomatis
 scripts/
 ├── create-superadmin.mjs
 └── import-legacy-archive.mjs
@@ -91,7 +99,6 @@ File `.md` di root repository aplikasi adalah dokumen **perencanaan**. Sebagian 
 |---|---|---|---|
 | Server | `src/lib/supabase/server.ts` | anon key dan sesi pengguna, **dibatasi RLS** | semua pembacaan halaman, login, logout |
 | Admin | `src/lib/supabase/admin.ts` | service role, **melewati RLS** | semua penulisan, verifikasi token, `cast_vote()`, log audit |
-| Browser | `src/lib/supabase/client.ts` | anon key | belum dipakai kode mana pun |
 
 Karena penulisan memakai service role, RLS tidak memeriksa penulisan itu. Untuk operasi panel, pemeriksaan role dilakukan `requireRole()` di baris pertama setiap Server Action. Jangan menambah Server Action panel tanpa pemeriksaan ini.
 
@@ -102,7 +109,7 @@ Karena penulisan memakai service role, RLS tidak memeriksa penulisan itu. Untuk 
 | `proxy.ts` | Sesi valid untuk `/dashboard` dan `/admin`. Role **tidak** dicek di sini |
 | Layout panel | Role `super_admin`, `election_admin`, atau `auditor` |
 | Server Action panel | Role `super_admin` atau `election_admin` |
-| Database | RLS untuk pembacaan; constraint, trigger, dan `cast_vote()` untuk integritas |
+| Database | Grant dan RLS untuk pembacaan; constraint, trigger, dan `cast_vote()` untuk integritas, termasuk terhadap service role |
 
 Bila Supabase belum dikonfigurasi, halaman publik tetap terbuka dengan pesan kosong, sedangkan panel dialihkan ke `/login`.
 
@@ -128,13 +135,13 @@ sequenceDiagram
   D->>D: cek pilihan, simpan votes
   D->>D: tandai token terpakai
   D-->>S: berhasil atau error
-  S->>D: audit_logs: vote_cast_success
   S-->>P: berhasil, kembali ke halaman token
 ```
 
 - Token dikirim dua kali: saat verifikasi dan saat mengirim suara. Verifikasi **tidak** memesan token.
 - Bila dua perangkat mengirim token yang sama, transaksi kedua menunggu kunci, lalu ditolak karena token sudah terpakai.
-- Log audit ditulis setelah transaksi suara selesai. Log tidak memuat token atau kandidat.
+- Suara tidak dicatat di log audit, supaya waktunya tidak bisa dicocokkan dengan pemilih.
+- Bila koneksi putus saat mengirim, bilik meminta pemilih mengirim ulang. Token yang sama tidak bisa menghasilkan dua suara.
 
 ### 4.2 Membuat token
 
@@ -163,6 +170,7 @@ sequenceDiagram
   participant U as Supabase Auth
   participant D as Postgres
   A->>L: email dan kata sandi
+  L->>D: hitung percobaan (rate_limit_hit)
   L->>U: signInWithPassword
   L->>D: baca profiles.role
   alt role panel
@@ -185,20 +193,10 @@ Setelah login, pengguna selalu masuk ke `/dashboard`. Parameter `next` yang dita
 
 ## 5. Deployment
 
-```mermaid title="Dua cara menjalankan"
-flowchart LR
-  subgraph LAN[Mode LAN]
-    H[HP dan laptop pemilih] -->|HTTP port 3000| K[Komputer panitia: next start]
-  end
-  subgraph CLOUD[Mode Vercel]
-    U[Browser pemilih] -->|HTTPS| V[Vercel, region sin1]
-  end
-  K -->|internet| S[(Supabase)]
-  V --> S
-```
+Perangkat di LAN membuka Caddy lewat HTTPS. Caddy meneruskan ke Next.js di `127.0.0.1:3210` pada server yang sama.
 
-- Mode LAN **tetap membutuhkan internet** di komputer panitia, karena database dan Auth ada di Supabase.
-- `vercel.json` tersedia di repository. Deployment aktif di Vercel **Belum terverifikasi**.
+- Server **tetap membutuhkan internet**, karena database dan Auth ada di Supabase. Perangkat bilik tidak.
+- `vercel.json` masih ada di repository, tetapi hosting publik bukan cara deployment resmi.
 
 Langkahnya ada di [Deployment](/evoting/deployment/).
 

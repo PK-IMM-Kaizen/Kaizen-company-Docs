@@ -6,7 +6,7 @@ related: [evoting/architecture, evoting/security, evoting/deployment]
 
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
-Sumber: file di `supabase/migrations/` (`main` `fecb4ac`). Struktur dan aturan di halaman ini **Terkonfirmasi** dengan menjalankan keempat migrasi di Postgres lokal kosong pada 31 Desember 2026.
+Sumber: file di `supabase/migrations/` (`main` setelah PR #4). Struktur dan aturan di halaman ini **Terkonfirmasi** dengan menjalankan kelima migrasi di Postgres lokal pada 31 Desember 2026.
 
 <Aside type="caution" title="Kondisi database yang berjalan">
 Halaman ini menjelaskan isi **file migrasi**. Kesesuaian database Supabase yang sedang dipakai dengan file ini **Belum terverifikasi**. Database E-Voting terpisah dari [database website](/database/).
@@ -73,7 +73,7 @@ erDiagram
     uuid election_id FK
     uuid position_id FK
     uuid candidate_id FK
-    timestamptz created_at "dibulatkan ke menit"
+    timestamptz created_at "presisi hari"
   }
   ARCHIVE_RESULT_SNAPSHOTS {
     uuid id PK
@@ -173,8 +173,8 @@ erDiagram
 | `token_hash` | text | unik; HMAC-SHA256, bukan kode asli |
 | `token_hint` | text | 4 karakter terakhir |
 | `is_used`, `is_revoked` | boolean | default `false` |
-| `used_at` | timestamptz | waktu token dipakai |
-| `anonymized_at` | timestamptz | belum dipakai aplikasi |
+| `used_at` | timestamptz | hari token dipakai |
+| `anonymized_at` | timestamptz | hari jejak urutan diacak, saat pemilihan ditutup |
 | `created_at` | timestamptz | default `now()` |
 
 **`votes`**
@@ -183,7 +183,7 @@ erDiagram
 |---|---|---|
 | `id` | uuid | PK |
 | `election_id`, `position_id`, `candidate_id` | uuid | FK `RESTRICT` |
-| `created_at` | timestamptz | dibulatkan ke menit |
+| `created_at` | timestamptz | presisi hari; baris sebelum `0005` presisi menit |
 
 Tidak ada kolom token, akun, atau identitas pemilih. Jangan pernah menambahkannya.
 
@@ -213,7 +213,7 @@ Tidak ada kolom token, akun, atau identitas pemilih. Jangan pernah menambahkanny
 | Kolom | Tipe | Aturan |
 |---|---|---|
 | `id` | uuid | PK |
-| `actor_id` | uuid | FK `profiles`; kosong untuk suara |
+| `actor_id` | uuid | FK `profiles`; kosong bila tidak ada akun, misalnya login gagal |
 | `actor_role`, `action`, `entity_type` | text | `action` dan `entity_type` wajib |
 | `entity_id` | uuid | |
 | `metadata` | jsonb | |
@@ -233,8 +233,9 @@ Tidak ada kolom token, akun, atau identitas pemilih. Jangan pernah menambahkanny
 | `current_user_role()` | `text` | Role akun yang sedang login, dipakai policy RLS |
 | `cast_vote(p_election_id, p_token_hash, p_selections)` | `jsonb` | Memvalidasi dan menyimpan suara dalam satu transaksi |
 | `get_election_results(p_election_id)` | tabel | Rekap suara per kandidat dan statistik token |
+| `rate_limit_hit()`, `rate_limit_reset()` | jumlah percobaan | Penghitung di `private.rate_limit_counters` |
 
-Ketiganya memakai `SECURITY DEFINER` dengan `search_path = public`.
+Semuanya memakai `SECURITY DEFINER` dengan `search_path` kosong. `cast_vote()` dan penghitung hanya bisa dipanggil service role.
 
 ### `cast_vote()`
 
@@ -248,7 +249,7 @@ Bila satu langkah gagal, Postgres membatalkan semuanya. Format parameter dan daf
 
 ### `get_election_results()`
 
-- Untuk selain `super_admin`, `election_admin`, dan `auditor`, fungsi ini mengembalikan hasil kosong bila visibilitas belum mengizinkan.
+- Fungsi ini mengembalikan hasil kosong bila visibilitas belum mengizinkan. Aturannya sama untuk semua akun, termasuk panitia.
 - Token dicabut tidak dihitung sebagai token diterbitkan.
 - Kandidat tanpa suara tetap muncul dengan angka 0.
 
@@ -256,44 +257,46 @@ Bila satu langkah gagal, Postgres membatalkan semuanya. Format parameter dan daf
 
 | Trigger | Tabel | Perilaku |
 |---|---|---|
-| `trg_audit_logs_immutable` | `audit_logs` | Menolak `UPDATE` dan `DELETE` |
-| `trg_elections_legacy_immutable` | `elections` | Menolak `UPDATE` dan `DELETE` pada arsip historis |
+| `trg_audit_logs_immutable`, `trg_audit_logs_no_truncate` | `audit_logs` | Menolak `UPDATE`, `DELETE`, dan `TRUNCATE` |
+| `trg_votes_immutable`, `trg_votes_no_truncate` | `votes` | Menolak `UPDATE`, `DELETE`, dan `TRUNCATE` |
+| `trg_snapshots_immutable` | `archive_result_snapshots` | Menolak `UPDATE` dan `DELETE` |
+| `trg_elections_legacy_immutable` | `elections` | Menolak `DELETE`, dan perubahan pada arsip. Soft delete arsip biasa tetap boleh |
+| `trg_positions_guard`, `trg_candidates_guard` | `positions`, `candidates` | Terkunci setelah arsip atau suara pertama |
+| `trg_voter_tokens_guard` | `voter_tokens` | Status terpakai dan dicabut hanya bisa maju; hash tidak bisa diganti |
+| `trg_elections_unlink_tokens` | `elections` | Mengacak urutan baris token terpakai saat pemilihan ditutup |
+| `trg_profiles_audit_role` | `profiles` | Mencatat perubahan role |
 
-<Aside type="caution" title="DELETE pada elections tidak menghapus apa pun">
-Untuk pemilihan **biasa**, `DELETE FROM elections` selesai tanpa error, tetapi barisnya tetap ada. Fungsi trigger mengembalikan `NEW`, yang bernilai kosong pada operasi `DELETE`, sehingga Postgres melewati penghapusan. **Terkonfirmasi** dengan uji lokal. Panel tidak terdampak karena memakai soft delete.
-</Aside>
-
-Trigger arsip historis hanya melindungi baris `elections`. Tabel `positions`, `candidates`, dan `archive_result_snapshots` tidak punya trigger; perubahan dari akun biasa dibatasi RLS.
+Trigger berlaku untuk semua akun, termasuk service role. Administrator database masih bisa mematikan trigger.
 
 Tidak ada trigger yang membuat `profiles` saat akun Auth dibuat. Baris profil harus dibuat terpisah.
 
 ## 5. RLS
 
-RLS aktif di semua 10 tabel. Tabel ini berlaku untuk akses dengan anon key atau sesi pengguna. Service role melewati RLS.
+RLS aktif di semua 10 tabel. Selain itu, akun klien hanya punya hak `SELECT`: semua penulisan lewat server. Policy tulis dari migrasi lama masih ada, tetapi tidak berlaku tanpa hak tersebut. Tabel ini berlaku untuk akses dengan anon key atau sesi pengguna. Service role melewati RLS.
 
 | Tabel | Baca | Tulis |
 |---|---|---|
-| `profiles` | baris sendiri; `super_admin` semua | ubah baris sendiri, tanpa mengubah `role` |
-| `elections` | publik: selain draf dan yang dihapus; role panel: semua | `super_admin`, `election_admin`; bukan arsip |
-| `positions` | mengikuti pemilihan | sama seperti `elections` |
-| `candidates` | mengikuti pemilihan; hanya yang belum dihapus | sama seperti `elections` |
-| `voter_tokens` | 3 role panel | – |
+| `profiles` | baris sendiri; `super_admin` semua | – |
+| `elections` | publik: selain draf dan yang dihapus; role panel: semua | – |
+| `positions` | mengikuti pemilihan | – |
+| `candidates` | mengikuti pemilihan; hanya yang belum dihapus | – |
+| `voter_tokens` | 3 role panel, tanpa kolom `token_hash` dan `used_at` | – |
 | `votes` | – | – |
-| `archive_result_snapshots` | 3 role panel; publik bila `closed` atau `archived` dan visibilitas bukan `hidden` | – |
+| `archive_result_snapshots` | semua akun bila `closed` atau `archived` dan visibilitas bukan `hidden` | – |
 | `announcements` | publik: yang terbit; role panel: semua | – |
 | `audit_logs` | `super_admin`, `auditor` | – |
 | `election_documents` | – | – |
 
-Tanda "–" berarti tidak ada policy, jadi akses ditolak untuk semua akun, termasuk `super_admin`.
+Tanda "–" berarti akses ditolak untuk semua akun, termasuk `super_admin`.
 
 ## 6. Storage
 
 | Bucket | Publik? | Batas | Format | Policy |
 |---|---|---|---|---|
-| `candidate-photos` | ya | 5 MB | WEBP, PNG, JPEG | publik baca; `super_admin` dan `election_admin` unggah |
+| `candidate-photos` | ya | 5 MB | WEBP, PNG, JPEG | tanpa policy; file dibaca lewat URL publik, unggah hanya lewat server |
 | `election-documents` | tidak | 10 MB | PDF, CSV | 3 role panel baca; belum dipakai aplikasi |
 
-Foto kandidat disimpan di `elections/<id pemilihan>/`. Foto arsip historis di `legacy/<id pemilihan>/`. Batas unggah lewat panel lebih kecil dari batas bucket ([Fitur §6](/evoting/features/#6-batasan-yang-perlu-diketahui)).
+Foto kandidat disimpan di `elections/<id pemilihan>/`. Foto arsip historis di `legacy/<id pemilihan>/`. Batas unggah lewat panel adalah 4 MB, dan foto disimpan sebagai WebP.
 
 ## 7. Indeks
 
@@ -316,6 +319,7 @@ Foto kandidat disimpan di `elections/<id pemilihan>/`. Foto arsip historis di `l
 | `0002_rls_and_immutability.sql` | `current_user_role()`, RLS, trigger |
 | `0003_storage_buckets.sql` | 2 bucket dan policy Storage |
 | `0004_voting_tokens_and_rpc.sql` | `voter_tokens`, `votes`, policy tulis, `cast_vote()`, `get_election_results()` |
+| `0005_security_hardening.sql` | hak akses minimum, trigger pengunci, visibilitas hasil, penghitung percobaan. Tidak mengubah baris yang sudah ada |
 
 Jalankan berurutan pada database baru. Sebagian besar policy dibuat tanpa `IF NOT EXISTS`, jadi menjalankan ulang `0002`, `0003`, atau `0004` pada database yang sama menghasilkan error "already exists". Tidak ada file rollback. Prosedurnya ada di [Deployment §4](/evoting/deployment/#4-migrasi-database).
 

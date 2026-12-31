@@ -6,16 +6,18 @@ related: [evoting/user-guide, evoting/admin-guide, evoting/architecture]
 
 E-Voting adalah aplikasi pemungutan suara untuk Musyawarah Komisariat (Musykom) dan pemilihan lain di PK IMM Kaizen. Pemilih masuk ke bilik suara dengan **token sekali pakai**, bukan dengan akun.
 
+Aplikasi berjalan di **jaringan lokal (LAN) organisasi** dan tidak dipublikasikan ke internet. Databasenya memakai Supabase.
+
 Aplikasi ini **terpisah** dari website PK IMM Kaizen: repository, database, dan akun pengelolanya berbeda. Dokumentasi website dimulai dari [Gambaran Proyek](/overview/).
 
-> **Acuan:** branch `main` repository [`PK-IMM-Kaizen/evoting-musykom`](https://github.com/PK-IMM-Kaizen/evoting-musykom), commit `fecb4ac` (29 Desember 2026). Cara pemeriksaannya ada di [Keputusan dan Riwayat §5](/evoting/decisions/#5-cara-dokumentasi-ini-diverifikasi).
+> **Acuan:** branch `main` repository [`PK-IMM-Kaizen/evoting-musykom`](https://github.com/PK-IMM-Kaizen/evoting-musykom), setelah PR #4 (31 Desember 2026). Cara pemeriksaannya ada di [Keputusan dan Riwayat §5](/evoting/decisions/#5-cara-dokumentasi-ini-diverifikasi).
 
 ## 1. Tujuan proyek
 
 1. Satu token hanya bisa dipakai untuk satu kali pengiriman suara.
 2. Pilihan pemilih disimpan terpisah dari token yang dipakai.
 3. Panitia bisa menyiapkan pemilihan, kandidat, dan token sendiri, tanpa developer.
-4. Hasil dan arsip pemilihan bisa dibaca publik sesuai pengaturan panitia.
+4. Hasil dan arsip pemilihan bisa dibaca dari jaringan yang sama, sesuai pengaturan panitia.
 
 ### Masalah yang diselesaikan
 
@@ -83,7 +85,7 @@ Fitur berikut disebut di dokumen perencanaan repository aplikasi. Jangan mengang
 | [API dan Server Action](/evoting/api/) | Endpoint, Server Action, RPC, pesan error |
 | [Keamanan dan Integritas](/evoting/security/) | Perlindungan suara dan batas jaminannya |
 | [Pengembangan](/evoting/development/) | Instalasi, konfigurasi, testing |
-| [Deployment](/evoting/deployment/) | Menjalankan lewat LAN, Vercel, dan migrasi |
+| [Deployment](/evoting/deployment/) | Menjalankan di LAN dengan HTTPS, dan migrasi |
 | [Pemeliharaan](/evoting/maintenance/) | Troubleshooting dan pekerjaan rutin |
 | [Keputusan dan Riwayat](/evoting/decisions/) | Keputusan teknis, batasan, riwayat, verifikasi |
 
