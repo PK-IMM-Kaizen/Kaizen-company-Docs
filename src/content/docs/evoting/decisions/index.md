@@ -80,6 +80,7 @@ Pemeriksaan dilakukan 31 Desember 2026 pada `main` setelah PR #4.
 |---|---|
 | Membaca seluruh kode, migrasi, dan skrip | Semua halaman E-Voting |
 | Menjalankan lima migrasi di Postgres lokal, sebagai role non-superuser seperti di Supabase | Constraint, trigger, hak akses per role, pengiriman paralel, pemulihan backup |
+| Memutus koneksi server ke tiruan Supabase saat suara dikirim | Token dan suara tetap konsisten, dan layanan pulih tanpa dinyalakan ulang |
 | Menjalankan alur lengkap lewat HTTPS dengan Caddy di satu komputer | Sertifikat, pembatasan panel, IP palsu dari klien, foto lewat server |
 | Menjalankan aplikasi dengan data fiktif dan tiruan lokal API Supabase | Login, buat pemilihan, token, alur memilih, hasil, arsip, tampilan auditor |
 | `tsc`, ESLint, dan `next build` | Kode aplikasi |

@@ -120,7 +120,7 @@ Akun `election_admin` dan `auditor`: [Pemeliharaan §3](/evoting/maintenance/#3-
 
 ## 6. Testing
 
-`npm test` menjalankan 56 tes. Tes database dan Server Action membutuhkan Postgres **lokal** lewat `TEST_DATABASE_URL`, dan menolak alamat selain localhost. Tanpa variabel itu, tes tersebut dilewati.
+`npm test` menjalankan 60 tes. Tes database dan Server Action membutuhkan Postgres **lokal** lewat `TEST_DATABASE_URL`, dan menolak alamat selain localhost. Tanpa variabel itu, tes tersebut dilewati.
 
 ```bash
 docker run --rm -d -p 5433:5432 -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17
@@ -132,7 +132,7 @@ Cakupannya: hak akses per role, suara ganda dan paralel, pembatalan transaksi, p
 | Pemeriksaan | Hasil |
 |---|---|
 | `tsc --noEmit` | lulus |
-| `npm test` | 56 lulus |
+| `npm test` | 60 lulus |
 | `eslint .` | lulus |
 | `next build` | lulus |
 | `prettier --check` pada `src` dan `scripts` | melaporkan 18 file di Windows. Penyebabnya **Belum terverifikasi** (bisa jadi akhir baris CRLF) |

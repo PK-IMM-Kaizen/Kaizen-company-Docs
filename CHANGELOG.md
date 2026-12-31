@@ -6,7 +6,7 @@ Semua perubahan penting pada dokumentasi ini dicatat di sini. Format mengikuti [
 
 ### Diubah
 
-- **E-Voting** disesuaikan dengan PR #4 di repository `evoting-musykom`: deployment LAN dengan HTTPS (menggantikan pilihan Vercel dan HTTP), migrasi `0005`, pembatasan percobaan, log audit, batas foto 4 MB, statistik token, tes otomatis, backup, dan troubleshooting.
+- **E-Voting** disesuaikan dengan PR #4 di repository `evoting-musykom`: deployment LAN dengan HTTPS (menggantikan pilihan Vercel dan HTTP), migrasi `0005`, pembatasan percobaan, log audit, batas foto 4 MB, statistik token, tes otomatis, backup, gangguan internet, gladi, dan troubleshooting.
 
 ## [3.3.0] — 2026-12-31
 

@@ -33,7 +33,8 @@ related: [evoting/admin-guide, evoting/deployment, backup-recovery]
 | Login berhasil tetapi kembali ke `/login` | Dibuka lewat HTTP | Gunakan alamat HTTPS |
 | 502 dari Caddy | Aplikasi belum menyala di port 3210 | Jalankan `npm start` |
 | Server tidak menyala dan menyebut `VOTE_TOKEN_PEPPER` | Pepper kosong, terlalu pendek, atau nilai contoh | Isi nilai yang benar |
-| Semua token ditolak setelah pindah server | `VOTE_TOKEN_PEPPER` berbeda | Kembalikan nilai semula |
+| Semua token ditolak setelah pindah server | `VOTE_TOKEN_PEPPER` berbeda | Jalankan `node scripts/check-token-pepper.mjs` dengan satu token yang belum dipakai. Bila `TIDAK COCOK`, kembalikan nilai semula |
+| "Layanan sedang terganggu" | Supabase tidak terjangkau dari server | Ikuti [§2](#internet-atau-supabase-terputus) |
 | Akun Auth ada, tetapi ditolak panel | Baris `profiles` belum ada, atau role `voter` | Isi profil ([§3](#3-mengelola-akun-panel)) |
 | Halaman kosong tanpa error | Migrasi belum lengkap, atau RLS menolak | Periksa log Supabase dan [Database §5](/evoting/database/#5-rls) |
 | `DELETE` pada `elections` ditolak | Pemilihan tidak boleh dihapus permanen | Lihat [Database §4](/evoting/database/#4-trigger) |
@@ -48,7 +49,19 @@ related: [evoting/admin-guide, evoting/deployment, backup-recovery]
 5. Catat setiap token yang dicabut beserta alasannya di berita acara.
 6. Setelah selesai, ubah status ke **Selesai** dan cocokkan jumlah token terpakai dengan daftar hadir.
 
-Bila internet terputus, suara tidak bisa dikirim, tetapi token tidak hangus. Pemilih bisa mencoba lagi setelah koneksi pulih. Bila tidak jelas apakah suara sudah terkirim, masukkan token yang sama. Pesan "sudah pernah digunakan" berarti suara sudah tersimpan.
+### Internet atau Supabase terputus
+
+1. Minta pemilih tetap di bilik dan tidak menutup halaman. Pilihannya masih ada di layar.
+2. Pindahkan server ke internet cadangan. Aplikasi tidak perlu dinyalakan ulang.
+3. Tekan **Kirim Suara Final** sekali lagi. Suara dan status token disimpan dalam satu transaksi, jadi token yang sama tidak bisa menghasilkan dua suara.
+4. Bila muncul "kemungkinan besar sudah tersimpan", cari token itu di panel dengan 4 karakter terakhirnya. Status **Terpakai** berarti suara sudah masuk.
+5. Bila gangguan lama, hentikan antrean dan catat kejadiannya di berita acara.
+
+Server berhenti menunggu Supabase setelah 10 detik. Token yang belum dipakai tidak hangus karena gangguan.
+
+### Gladi
+
+Lakukan gladi dengan pemilihan terpisah, kandidat fiktif, dan perangkat bilik yang sebenarnya. Daftar periksanya ada di [`DEPLOYMENT_LAN.md` §12](https://github.com/PK-IMM-Kaizen/evoting-musykom/blob/main/DEPLOYMENT_LAN.md#12-gladi-dan-daftar-periksa).
 
 ## 3. Mengelola akun panel
 
@@ -92,7 +105,7 @@ Perintah `pg_dump` untuk E-Voting ada di [`DEPLOYMENT_LAN.md`](https://github.co
 - Simpan `VOTE_TOKEN_PEPPER` di tempat aman dan **terpisah** dari backup database. Tanpa nilai itu, token yang belum dipakai tidak berfungsi setelah pemulihan.
 - Memulihkan backup lama saat pemilihan berjalan menghapus suara yang masuk setelah backup, dan membuat token yang sudah terpakai bisa dipakai lagi. Jangan melakukannya tanpa keputusan panitia.
 - Backup database tidak memuat akun Auth dan file foto. Simpan salinan foto secara terpisah.
-- Uji pemulihan di Postgres lokal, bukan di project yang dipakai.
+- Uji pemulihan di Postgres lokal dengan `scripts/verify-backup.mjs`. Skrip memulihkan backup ke database sementara, mencetak jumlah data tanpa isinya, dan mencoba migrasi `0005` di salinan itu.
 - Backup memuat isi kotak suara. Batasi aksesnya dan jangan simpan di Git.
 
 ## 7. Pekerjaan rutin

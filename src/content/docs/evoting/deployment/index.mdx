@@ -125,9 +125,11 @@ Aplikasi versi ini **tidak bisa login** tanpa migrasi `0005`. Aplikasi versi seb
 
 1. Pastikan tidak ada pemilihan yang sedang aktif.
 2. Jalankan `supabase/checks/before_0005.sql` di SQL Editor. Skrip ini hanya membaca jumlah dan status.
-3. Buat backup dan uji pemulihannya ([Pemeliharaan §6](/evoting/maintenance/#6-backup)).
+3. Buat backup dan uji dengan `scripts/verify-backup.mjs` ([Pemeliharaan §6](/evoting/maintenance/#6-backup)). Hentikan bila hasilnya bukan `LULUS`.
 4. Jalankan `0005_security_hardening.sql`. Isinya satu transaksi: bila gagal, tidak ada yang berubah. Baris yang sudah ada tidak diubah.
 5. Jalankan lagi skrip pemeriksaan. Jumlah token, suara, dan arsip harus sama.
+
+Bila masih ada token lama yang akan dipakai, periksa juga pepper dengan `node scripts/check-token-pepper.mjs`. Skrip ini hanya membaca, tidak menampilkan token, dan tidak membuatnya terpakai.
 
 Matikan pendaftaran akun publik di pengaturan Supabase Auth. Aplikasi tidak membutuhkannya.
 

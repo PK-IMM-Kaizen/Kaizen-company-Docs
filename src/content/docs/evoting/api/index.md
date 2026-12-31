@@ -44,7 +44,7 @@ File: `src/app/(vote)/vote/[slug]/actions.ts`
 | Action | Parameter | Hasil |
 |---|---|---|
 | `verifyVoterTokenAction` | `electionId`, `rawToken` | `{ valid, error? }` |
-| `submitVoteAction` | `electionId`, `rawToken`, `selections` | `{ success, error?, tokenUsed? }` |
+| `submitVoteAction` | `electionId`, `rawToken`, `selections` | `{ success, error?, tokenUsed?, uncertain? }`. `uncertain` berarti jawaban database tidak diterima, dan pengiriman ulang aman |
 
 ```ts title="Bentuk selections"
 type Selections = {
