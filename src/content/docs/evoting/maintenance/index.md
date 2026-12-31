@@ -31,7 +31,7 @@ related: [evoting/admin-guide, evoting/deployment, backup-recovery]
 |---|---|---|
 | "Layanan masuk sedang bermasalah." | Internet server putus, project Supabase berhenti, atau migrasi `0005` belum diterapkan | Periksa koneksi, dashboard Supabase, lalu migrasi |
 | Login berhasil tetapi kembali ke `/login` | Dibuka lewat HTTP | Gunakan alamat HTTPS |
-| 502 dari Caddy | Aplikasi belum menyala di port 3210 | Jalankan `npm start` |
+| 502 dari Caddy | Aplikasi belum menyala di port 3210 | Jalankan `npm run server restart` |
 | Server tidak menyala dan menyebut `VOTE_TOKEN_PEPPER` | Pepper kosong, terlalu pendek, atau nilai contoh | Isi nilai yang benar |
 | Semua token ditolak setelah pindah server | `VOTE_TOKEN_PEPPER` berbeda | Jalankan `node scripts/check-token-pepper.mjs` dengan satu token yang belum dipakai. Bila `TIDAK COCOK`, kembalikan nilai semula |
 | "Layanan sedang terganggu" | Supabase tidak terjangkau dari server | Ikuti [§2](#internet-atau-supabase-terputus) |
@@ -44,7 +44,7 @@ related: [evoting/admin-guide, evoting/deployment, backup-recovery]
 
 1. Satu orang memegang komputer server dan akun panel. Satu orang lain membagikan token.
 2. Seminggu sebelumnya, pastikan project Supabase aktif. Project gratis dihentikan sementara setelah sekitar satu minggu tanpa aktivitas. Periksa lagi pada H-1.
-3. Coba satu suara di pemilihan **uji coba** sebelum acara. `/api/health` tidak menguji koneksi database.
+3. Jalankan `npm run check:server` di server sebelum acara. Semua pemeriksaan harus lulus.
 4. Jangan mengubah kode, environment, atau database selama pemungutan suara.
 5. Catat setiap token yang dicabut beserta alasannya di berita acara.
 6. Setelah selesai, ubah status ke **Selesai** dan cocokkan jumlah token terpakai dengan daftar hadir.
@@ -61,7 +61,7 @@ Server berhenti menunggu Supabase setelah 10 detik. Token yang belum dipakai tid
 
 ### Gladi
 
-Lakukan gladi dengan pemilihan terpisah, kandidat fiktif, dan perangkat bilik yang sebenarnya. Daftar periksanya ada di [`DEPLOYMENT_LAN.md` §12](https://github.com/PK-IMM-Kaizen/evoting-musykom/blob/main/DEPLOYMENT_LAN.md#12-gladi-dan-daftar-periksa).
+Lakukan gladi di [project staging](https://github.com/PK-IMM-Kaizen/evoting-musykom/blob/main/STAGING.md), bukan di project yang berisi data asli, karena suara di sana tidak bisa dihapus. Gunakan kandidat fiktif dan perangkat bilik yang sebenarnya. Daftar periksanya ada di [`DEPLOYMENT_LAN.md` §12](https://github.com/PK-IMM-Kaizen/evoting-musykom/blob/main/DEPLOYMENT_LAN.md#12-gladi-dan-daftar-periksa).
 
 ## 3. Mengelola akun panel
 
@@ -108,7 +108,11 @@ Perintah `pg_dump` untuk E-Voting ada di [`DEPLOYMENT_LAN.md`](https://github.co
 - Uji pemulihan di Postgres lokal dengan `scripts/verify-backup.mjs`. Skrip memulihkan backup ke database sementara, mencetak jumlah data tanpa isinya, dan mencoba migrasi `0005` di salinan itu.
 - Backup memuat isi kotak suara. Batasi aksesnya dan jangan simpan di Git. Buat salinan terenkripsi di luar komputer server dengan `scripts/encrypt-backup.mjs`. Tanpa kata sandinya, salinan itu tidak bisa dibuka.
 
-## 7. Pekerjaan rutin
+## 7. Serah terima kepengurusan
+
+Pemasangan di laptop baru, daftar akses, akun cadangan, rotasi secret, dan daftar periksa serah terima ada di [`HANDOVER.md`](https://github.com/PK-IMM-Kaizen/evoting-musykom/blob/main/HANDOVER.md). Setiap akses penting dipegang minimal dua orang dengan akun sendiri.
+
+## 8. Pekerjaan rutin
 
 | Kegiatan | Frekuensi | Pelaku |
 |---|---|---|
